@@ -152,6 +152,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $checkoutError = 'Unable to complete the order right now. Your cart has not been cleared; please try again.';
     }
 }
+$accountInfo = [
+    'username' => '',
+    'fullname' => '',
+    'phone'    => '',
+    'address'  => '',
+];
+$accountQuery = $conn->prepare(
+    'SELECT username, fullname, phone, address FROM `user` WHERE user_id = ?'
+);
+if ($accountQuery) {
+    $accountQuery->bind_param('i', $userId);
+    $accountQuery->execute();
+    $accountRow = $accountQuery->get_result()->fetch_assoc();
+    if ($accountRow) {
+        $accountInfo = $accountRow;
+    }
+    $accountQuery->close();
+}
 
 $isReceipt = ($_GET['complete'] ?? '') === '1';
 $receiptOrderId = null;
@@ -269,6 +287,7 @@ function checkout_e($value): string
             <a href="customer/browse.php"><img src="images/logo.png" alt="2 Step Sneakers" class="logo"></a>
         </div>
         <nav>
+            <a href="customer/account.php"><strong>My Account</strong></a> |
             <a href="customer/browse.php"><strong>Browse</strong></a> |
             <a href="customer/cart/cart.php"><strong>Cart</strong></a> |
             <a href="auth/logout.php"><strong>Logout</strong></a>
@@ -283,6 +302,18 @@ function checkout_e($value): string
                 <?php if ($checkoutError !== ''): ?>
                     <p role="alert" style="color: #b91c1c;"><?= checkout_e($checkoutError) ?></p>
                 <?php endif; ?>
+
+                <div style="background: #f9f8f6; border: 1px solid #e2ddd7; border-radius: 6px; padding: 12px 16px; margin-bottom: 18px; line-height: 1.6;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <strong>Account & Delivery Details</strong>
+                        <?php if (!$isReceipt): ?>
+                            <a href="customer/account.php" class="no-print" style="font-size: 13px; color: #333;">Edit Details</a>
+                        <?php endif; ?>
+                    </div>
+                    <div><strong>Name:</strong> <?= checkout_e($accountInfo['fullname'] !== '' ? $accountInfo['fullname'] : 'Not set') ?> (<?= checkout_e($accountInfo['username']) ?>)</div>
+                    <div><strong>Phone:</strong> <?= checkout_e($accountInfo['phone'] !== '' ? $accountInfo['phone'] : 'Not set') ?></div>
+                    <div><strong>Address:</strong> <?= $accountInfo['address'] !== '' ? nl2br(checkout_e($accountInfo['address'])) : '<em>Not set</em>' ?></div>
+                </div>
 
                 <?php if ($isReceipt && $receiptOrderId !== null): ?>
                     <h2>Order #ORD<?= str_pad((string)$receiptOrderId, 3, '0', STR_PAD_LEFT) ?></h2>

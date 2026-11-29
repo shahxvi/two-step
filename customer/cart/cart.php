@@ -19,6 +19,7 @@ include 'cart_logic.php';
             <img src="images/logo.png" alt="2 Step Sneakers" class="logo">
         </div>
         <nav>
+            <a href="customer/account.php"><strong>My Account</strong></a> |
             <a href="customer/browse.php"><strong>Browse</strong></a> |
             <a href="customer/cart/cart.php"><strong>Cart</strong></a> |
             <a href="auth/logout.php"><strong>Logout</strong></a>
