@@ -55,10 +55,24 @@ $stmt_user->close();
     <base href="/two-step/">
     <link rel="icon" type="image/png" href="images/logo.png"/>
     <link rel="stylesheet" href="customer/browse.css">
+    <link rel="stylesheet" href="site-nav.css">
+    <link rel="stylesheet" href="customer/account.css">
 </head>
 <body>
+    <header>
+        <div class="logo-container">
+            <img src="images/logo.png" alt="2 Step Sneakers" class="logo">
+        </div>
+        <nav>
+            <a href="customer/account.php"><strong>My Account</strong></a> |
+            <a href="customer/browse.php"><strong>Browse</strong></a> |
+            <a href="customer/cart/cart.php"><strong>Cart</strong></a> |
+            <a href="auth/logout.php"><strong>Logout</strong></a>
+        </nav>
+    </header>
     <div style="max-width: 600px; margin: 40px auto; background: white; padding: 24px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.12);">
-        <h2>Account Details</h2>
+    <div class="account-card">    
+    <h2>Account Details</h2>
         <p><strong>Username:</strong> <?= htmlspecialchars($user['username'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
 
         <?php if (!empty($message)): ?>
@@ -84,6 +98,7 @@ $stmt_user->close();
 
         <br>
         <a href="customer/browse.php" style="background: black; color: white; padding: 10px 15px; border: none; width: 100%; border-radius: 5px; text-decoration: none;">Back to Browse</a>
+    </div>
     </div>
 </body>
 </html>

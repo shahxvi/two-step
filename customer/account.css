@@ -1,0 +1,28 @@
+<style>
+    body,
+    input,
+    textarea,
+    button,
+    a {
+        font-family: inherit;
+    }
+
+.account-card {
+    }
+
+.account-card input[type="text"],
+.account-card textarea {
+    font-family: "Lucida Sans Unicode", "Lucida Grande", Lucida, sans-serif !important;
+    font-size: 14px !important;
+    font-weight: 400 !important;
+    line-height: 1.5 !important;
+    letter-spacing: normal !important;
+}
+    }
+
+.account-card button,
+.account-card .back-btn {
+        font-size: 14px;
+        line-height: 1.4;
+    }
+</style>
