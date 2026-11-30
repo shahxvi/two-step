@@ -1,13 +1,9 @@
-<style>
     body,
     input,
     textarea,
     button,
     a {
         font-family: inherit;
-    }
-
-.account-card {
     }
 
 .account-card input[type="text"],
@@ -18,11 +14,96 @@
     line-height: 1.5 !important;
     letter-spacing: normal !important;
 }
-    }
-
 .account-card button,
 .account-card .back-btn {
         font-size: 14px;
         line-height: 1.4;
     }
-</style>
+
+        .order-accordion {
+            border: 1px solid #d4cfc9;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            background: #fafafa;
+        }
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            cursor: pointer;
+            list-style: none;
+            background: #ffffff;
+            transition: background 0.2s;
+        }
+        .order-header::-webkit-details-marker {
+            display: none;
+        }
+        .order-header:hover {
+            background: #f5f2ef;
+        }
+        .order-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .order-date {
+            font-size: 0.85rem;
+            color: #6e665f;
+        }
+        .order-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .status-badge {
+            background: #e9e4df;
+            color: #4a423b;
+            font-size: 0.78rem;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+        .chevron {
+            font-size: 0.75rem;
+            color: #555;
+            transition: transform 0.2s ease;
+        }
+        details[open] .chevron {
+            transform: rotate(180deg);
+        }
+        .order-body {
+            padding: 14px 16px;
+            border-top: 1px solid #e2ddd7;
+            background: #fdfcfb;
+        }
+        .order-items-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        .order-items-table th {
+            text-align: left;
+            color: #6e665f;
+            font-weight: 600;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e2ddd7;
+        }
+        .order-items-table td {
+            padding: 8px 0;
+            border-bottom: 1px solid #f0ece8;
+            vertical-align: middle;
+        }
+        .shoe-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .shoe-thumb {
+            width: 42px;
+            height: 42px;
+            object-fit: cover;
+            border-radius: 4px;
+            border: 1px solid #e2ddd7;
+        }
