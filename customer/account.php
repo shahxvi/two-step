@@ -136,98 +136,110 @@ if ($stmt_orders) {
         </nav>
     </header>
 
-    <!-- KAD 1: ACCOUNT DETAILS -->
-    <div style="max-width: 600px; margin: 40px auto 24px auto; background: white; padding: 24px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.12);">
-        <section class="account-card">
-            <h2>Account Details</h2>
-            <p><strong>Username:</strong> <?= htmlspecialchars($user['username'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
+    <main class="account-page">
+        <section class="account-card account-details" aria-labelledby="account-title">
+            <div class="account-heading">
+                <p class="eyebrow">My Account</p>
+                <h1 id="account-title">Account Details</h1>
+            </div>
+
+            <div class="username-display">
+                <span>Username</span>
+                <strong><?= htmlspecialchars($user['username'] ?? '', ENT_QUOTES, 'UTF-8') ?></strong>
+            </div>
 
             <?php if (!empty($message)): ?>
-                <p style="padding: 10px; background: #eef6ee; border-left: 4px solid #2e7d32; margin: 12px 0;">
+                <p class="account-message" role="status">
                     <?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?>
                 </p>
             <?php endif; ?>
 
-            <form method="POST">
-                <label><b>Full Name:</b></label><br>
-                <input type="text" name="fullname" value="<?= htmlspecialchars(account_title_case($user['fullname'] ?? ''), ENT_QUOTES, 'UTF-8') ?>" style="width: 100%; padding: 8px; margin: 6px 0 14px 0;"><br>
+            <form method="POST" class="account-form">
+                <label for="fullname">Full Name</label>
+                <input id="fullname" type="text" name="fullname" value="<?= htmlspecialchars(account_title_case($user['fullname'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
 
-                <label><b>Phone Number:</b></label><br>
-                <input type="text" name="phone" value="<?= htmlspecialchars($user['phone'] ?? '', ENT_QUOTES, 'UTF-8') ?>" style="width: 100%; padding: 8px; margin: 6px 0 14px 0;"><br>
+                <label for="phone">Phone Number</label>
+                <input id="phone" type="text" name="phone" value="<?= htmlspecialchars($user['phone'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
 
-                <label><b>Address:</b></label><br>
-                <textarea name="address" rows="3" style="width: 100%; padding: 8px; margin: 6px 0 16px 0;"><?= htmlspecialchars(account_title_case($user['address'] ?? ''), ENT_QUOTES, 'UTF-8') ?></textarea><br>
+                <label for="address">Address</label>
+                <textarea id="address" name="address" rows="4"><?= htmlspecialchars(account_title_case($user['address'] ?? ''), ENT_QUOTES, 'UTF-8') ?></textarea>
 
-                <button type="submit" style="background: black; color: white; padding: 10px 16px; border: none; border-radius: 5px; cursor: pointer;">
-                    Save Changes
-                </button>
+                <button type="submit" class="save-button">Save Changes</button>
             </form>
-            <br>
         </section>
-    </div>
 
-    <!-- KAD 2: PAST ORDERS (ACCORDION) -->
-    <div style="max-width: 600px; margin: 0 auto 40px auto; background: white; padding: 24px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.12);">
-        <section class="account-card">
-            <h2>Past Orders</h2>
+        <section class="account-card orders-card" aria-labelledby="orders-title">
+            <div class="account-heading orders-heading">
+                <div>
+                    <p class="eyebrow">Your purchases</p>
+                    <h1 id="orders-title">Past Orders</h1>
+                </div>
+                <?php if (!empty($orders)): ?>
+                    <span class="order-count"><?= count($orders) ?> <?= count($orders) === 1 ? 'order' : 'orders' ?></span>
+                <?php endif; ?>
+            </div>
 
             <?php if (empty($orders)): ?>
-                <p style="color: #666; margin: 12px 0 18px 0;">You haven't placed any orders yet.</p>
-                <a href="customer/browse.php" style="display: inline-block; background: black; color: white; padding: 10px 15px; border-radius: 5px; text-decoration: none;">Browse Sneakers</a>
+                <div class="empty-orders">
+                    <p>You haven't placed any orders yet.</p>
+                    <a class="browse-button" href="customer/browse.php">Browse Sneakers</a>
+                </div>
             <?php else: ?>
-                <?php foreach ($orders as $order): ?>
-                    <details class="order-accordion">
-                        <summary class="order-header">
-                            <div class="order-info">
-                                <strong>Order #<?= htmlspecialchars((string)$order['order_id'], ENT_QUOTES, 'UTF-8') ?></strong>
-                                <span class="order-date">
-                                    <?= date('d M Y, h:i A', strtotime($order['order_date'])) ?>
-                                </span>
-                            </div>
-                            <div class="order-meta">
-                                <span class="status-badge"><?= htmlspecialchars($order['status'], ENT_QUOTES, 'UTF-8') ?></span>
-                                <strong>RM <?= number_format((float)$order['total_amount'], 2) ?></strong>
-                                <span class="chevron">▼</span>
-                            </div>
-                        </summary>
+                <div class="order-list">
+                    <?php foreach ($orders as $order): ?>
+                        <details class="order-accordion">
+                            <summary class="order-header">
+                                <div class="order-info">
+                                    <strong>Order #<?= htmlspecialchars((string)$order['order_id'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                    <span class="order-date">
+                                        <?= date('d M Y, h:i A', strtotime($order['order_date'])) ?>
+                                    </span>
+                                </div>
+                                <div class="order-meta">
+                                    <span class="status-badge"><?= htmlspecialchars($order['status'], ENT_QUOTES, 'UTF-8') ?></span>
+                                    <strong>RM <?= number_format((float)$order['total_amount'], 2) ?></strong>
+                                    <span class="chevron">▼</span>
+                                </div>
+                            </summary>
 
-                        <div class="order-body">
-                            <table class="order-items-table">
-                                <thead>
-                                    <tr>
-                                        <th>Sneaker</th>
-                                        <th>Variant</th>
-                                        <th>Qty</th>
-                                        <th style="text-align: right;">Subtotal</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <?php foreach ($order['items'] as $item): ?>
+                            <div class="order-body">
+                                <table class="order-items-table">
+                                    <thead>
                                         <tr>
-                                            <td>
-                                                <div class="shoe-cell">
-                                                    <?php if (!empty($item['image_path'])): ?>
-                                                        <img src="<?= htmlspecialchars($item['image_path'], ENT_QUOTES, 'UTF-8') ?>"
-                                                             alt="<?= htmlspecialchars($item['shoe_name'], ENT_QUOTES, 'UTF-8') ?>"
-                                                             class="shoe-thumb">
-                                                    <?php endif; ?>
-                                                    <span><?= htmlspecialchars($item['shoe_name'], ENT_QUOTES, 'UTF-8') ?></span>
-                                                </div>
-                                            </td>
-                                            <td><?= htmlspecialchars((string)$item['size_label'], ENT_QUOTES, 'UTF-8') ?> / <?= htmlspecialchars((string)$item['color_name'], ENT_QUOTES, 'UTF-8') ?></td>
-                                            <td><?= (int)$item['quantity'] ?></td>
-                                            <td style="text-align: right;">
-                                                RM <?= number_format((float)$item['price'] * (int)$item['quantity'], 2) ?>
-                                            </td>
+                                            <th>Sneaker</th>
+                                            <th>Variant</th>
+                                            <th>Qty</th>
+                                            <th class="subtotal-heading">Subtotal</th>
                                         </tr>
-                                    <?php endforeach; ?>
-                                </tbody>
-                            </table>
-                        </div>
-                    </details>
-                <?php endforeach; ?>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($order['items'] as $item): ?>
+                                            <tr>
+                                                <td>
+                                                    <div class="shoe-cell">
+                                                        <?php if (!empty($item['image_path'])): ?>
+                                                            <img src="<?= htmlspecialchars($item['image_path'], ENT_QUOTES, 'UTF-8') ?>"
+                                                                 alt="<?= htmlspecialchars($item['shoe_name'], ENT_QUOTES, 'UTF-8') ?>"
+                                                                 class="shoe-thumb">
+                                                        <?php endif; ?>
+                                                        <span><?= htmlspecialchars($item['shoe_name'], ENT_QUOTES, 'UTF-8') ?></span>
+                                                    </div>
+                                                </td>
+                                                <td><?= htmlspecialchars((string)$item['size_label'], ENT_QUOTES, 'UTF-8') ?> / <?= htmlspecialchars((string)$item['color_name'], ENT_QUOTES, 'UTF-8') ?></td>
+                                                <td><?= (int)$item['quantity'] ?></td>
+                                                <td class="subtotal-cell">
+                                                    RM <?= number_format((float)$item['price'] * (int)$item['quantity'], 2) ?>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    <?php endforeach; ?>
+                </div>
             <?php endif; ?>
         </section>
-    </div>
+    </main>
 </body>
 </html>

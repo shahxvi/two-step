@@ -133,8 +133,124 @@ th {
   background: rgba(0,0,0,0.6); justify-content: center; align-items: center; z-index: 1000;
 }
 
-.popup-box { background: #e8e6e1; width: 90%; max-width: 600px; max-height: 85vh;
-   overflow-y: auto; padding: 20px; border-radius: 10px; position: relative; 
+.popup-box {
+    box-sizing: border-box;
+    width: min(1000px, calc(100% - 32px));
+    max-height: 90vh;
+    overflow: auto;
+    padding: 20px;
+    border-radius: 10px;
+    background: #e8e6e1;
+    position: relative;
+}
+
+.popup-box h2 {
+    margin: 0;
+    padding-right: 36px;
+}
+
+.order-date-detail {
+    margin: 6px 0 20px;
+    color: #665c54;
+    font-size: 13px;
+}
+
+.customer-details,
+.order-items-detail {
+    margin-top: 18px;
+}
+
+.customer-details h3,
+.order-items-detail h3 {
+    margin: 0 0 10px;
+    color: #4a423b;
+    font-size: 17px;
+}
+
+.customer-details dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid #d5d0c8;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.customer-details dl > div {
+    min-width: 0;
+}
+
+.customer-details dt {
+    margin-bottom: 4px;
+    color: #766b62;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.customer-details dd {
+    margin: 0;
+    color: #222;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.customer-details dl > div:last-child {
+    grid-column: 1 / -1;
+}
+
+.order-items-scroll {
+    overflow-x: auto;
+    border-radius: 6px;
+}
+
+.popup-box .order-details-table {
+    min-width: 700px;
+    margin-top: 0;
+}
+
+.order-details-table th,
+.order-details-table td {
+    vertical-align: middle;
+}
+
+.order-shoe {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 150px;
+}
+
+.order-shoe-image {
+    width: 52px;
+    height: 52px;
+    flex: 0 0 52px;
+    border: 1px solid #ddd8d1;
+    border-radius: 6px;
+    background: #fff;
+    object-fit: cover;
+}
+
+.order-shoe span {
+    display: grid;
+    gap: 3px;
+}
+
+.order-shoe small {
+    color: #766b62;
+    font-size: 11px;
+}
+
+.order-details-table tfoot th {
+    background: #f4f3ef;
+    color: #222;
+    text-align: right;
+}
+
+.order-details-table tfoot th:last-child {
+    text-align: left;
 }
 
 .close-btn { position: absolute; top: 10px; right: 15px; font-size: 28px; cursor: pointer; 
@@ -164,3 +280,18 @@ a.row:hover { background: #f5f3ef; }
 .badge.pending    { background: #ffe9a8; color: #7a5a00; }
 .badge.processing { background: #cfe3ff; color: #0b4a9e; }
 .badge.shipped    { background: #d4f1d9; color: #1b6b2e; }
+
+@media (max-width: 600px) {
+    .popup-box {
+        width: calc(100% - 24px);
+        padding: 18px 14px;
+    }
+
+    .customer-details dl {
+        grid-template-columns: 1fr;
+    }
+
+    .customer-details dl > div:last-child {
+        grid-column: auto;
+    }
+}

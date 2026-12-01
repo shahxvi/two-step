@@ -39,7 +39,10 @@ $staffName = $staff ? $staff['username'] : "Staff";
 
 $sql = "SELECT
             co.customer_order_id,
-            COALESCE(u.fullname, u.username) AS customer_name,
+            COALESCE(NULLIF(u.fullname, ''), u.username) AS customer_name,
+            u.username AS customer_username,
+            u.phone AS customer_phone,
+            u.address AS customer_address,
             COALESCE(GROUP_CONCAT(DISTINCT s.shoe_name SEPARATOR ', '), '-') AS items_ordered,
             COALESCE(SUM(sv.shoe_price * od.quantity), 0) AS total_price,
             COALESCE(SUM(od.quantity), 0) AS total_quantity,
@@ -50,7 +53,8 @@ $sql = "SELECT
         LEFT JOIN shoe_variant sv ON od.shoe_variant_id = sv.shoe_variant_id
         LEFT JOIN shoe s ON sv.shoe_id = s.shoe_id
         WHERE co.is_completed = 0
-        GROUP BY co.customer_order_id, co.order_date_time, u.fullname, u.username
+        GROUP BY co.customer_order_id, co.order_date_time, u.fullname, u.username,
+                 u.phone, u.address
         ORDER BY co.order_date_time DESC
         LIMIT 5";
 $result = $conn->query($sql);
@@ -128,29 +132,90 @@ while ($result && $row = $result->fetch_assoc()) {
             <?php
             $oid = (int)$row['customer_order_id'];
 
-            $stmt = $conn->prepare("SELECT od.shoe_variant_id, s.shoe_name, sv.shoe_price, od.quantity
+            $stmt = $conn->prepare("SELECT od.shoe_variant_id, s.shoe_name, s.image_path,
+                                           b.brand_name, sv.shoe_price, sz.size_uk,
+                                           cl.color_name, od.quantity
                                     FROM order_details od
                                     JOIN shoe_variant sv ON od.shoe_variant_id = sv.shoe_variant_id
                                     JOIN shoe s ON sv.shoe_id = s.shoe_id
+                                    LEFT JOIN brand b ON s.brand_id = b.brand_id
+                                    LEFT JOIN size sz ON sv.size_id = sz.size_id
+                                    LEFT JOIN color cl ON sv.color_id = cl.color_id
                                     WHERE od.customer_order_id = ?");
             $stmt->bind_param("i", $oid);
             $stmt->execute();
             $items = $stmt->get_result();
+            $orderItems = [];
+            $orderTotal = 0.0;
+            while ($item = $items->fetch_assoc()) {
+                $item['line_total'] = (float)$item['shoe_price'] * (int)$item['quantity'];
+                $orderTotal += $item['line_total'];
+                $orderItems[] = $item;
+            }
             ?>
             <div id="popup-<?= $oid ?>" class="popup-bg">
                 <div class="popup-box">
                     <span class="close-btn" onclick="closePopup(<?= $oid ?>)">&times;</span>
                     <h2>Manage #ORD<?= str_pad($oid, 3, "0", STR_PAD_LEFT) ?></h2>
+                    <p class="order-date-detail">
+                        Placed <?= date("d M Y, h:i A", strtotime($row['order_date_time'])) ?>
+                    </p>
 
-                    <table class="orders-table">
-                        <thead><tr><th>Shoe</th><th>Price (RM)</th><th>Qty</th><th></th></tr></thead>
-                        <tbody>
-                        <?php if ($items->num_rows > 0): ?>
-                            <?php while ($item = $items->fetch_assoc()): ?>
+                    <section class="customer-details" aria-labelledby="customer-details-<?= $oid ?>">
+                        <h3 id="customer-details-<?= $oid ?>">Customer Details</h3>
+                        <dl>
+                            <div>
+                                <dt>Full name</dt>
+                                <dd><?= e($row['customer_name']) ?></dd>
+                            </div>
+                            <div>
+                                <dt>Username</dt>
+                                <dd><?= e($row['customer_username']) ?></dd>
+                            </div>
+                            <div>
+                                <dt>Phone</dt>
+                                <dd><?= e($row['customer_phone'] ?: 'Not provided') ?></dd>
+                            </div>
+                            <div>
+                                <dt>Delivery address</dt>
+                                <dd><?= nl2br(e($row['customer_address'] ?: 'Not provided')) ?></dd>
+                            </div>
+                        </dl>
+                    </section>
+
+                    <section class="order-items-detail" aria-labelledby="order-items-<?= $oid ?>">
+                        <h3 id="order-items-<?= $oid ?>">Order Items</h3>
+                        <div class="order-items-scroll">
+                            <table class="orders-table order-details-table">
+                                <thead>
+                                    <tr>
+                                        <th>Shoe</th>
+                                        <th>Variant</th>
+                                        <th>Price</th>
+                                        <th>Qty</th>
+                                        <th>Subtotal</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                <?php if (count($orderItems) > 0): ?>
+                                    <?php foreach ($orderItems as $item): ?>
                             <tr>
-                                <td><?= e($item['shoe_name']) ?></td>
-                                <td>RM<?= number_format($item['shoe_price'], 2) ?></td>
+                                <td>
+                                    <div class="order-shoe">
+                                        <img src="<?= e($item['image_path']) ?>" alt="" class="order-shoe-image">
+                                        <span>
+                                            <?php if (!empty($item['brand_name'])): ?>
+                                                <small><?= e($item['brand_name']) ?></small>
+                                            <?php endif; ?>
+                                            <?= e($item['shoe_name']) ?>
+                                        </span>
+                                    </div>
+                                </td>
+                                <td>UK <?= e($item['size_uk'] ?? 'N/A') ?> &middot; <?= e($item['color_name'] ?? 'N/A') ?></td>
+                                <td>RM<?= number_format((float)$item['shoe_price'], 2) ?></td>
                                 <td><?= (int)$item['quantity'] ?></td>
+                                <td>RM<?= number_format($item['line_total'], 2) ?></td>
                                 <td>
                                     <form action="staff/staff_orders.php" method="POST">
                                         <input type="hidden" name="action" value="remove_item">
@@ -160,12 +225,22 @@ while ($result && $row = $result->fetch_assoc()) {
                                     </form>
                                 </td>
                             </tr>
-                            <?php endwhile; ?>
+                                    <?php endforeach; ?>
                         <?php else: ?>
-                            <tr><td colspan="4" class="no-order">No items in this order.</td></tr>
+                            <tr><td colspan="6" class="no-order">No items in this order.</td></tr>
                         <?php endif; ?>
-                        </tbody>
-                    </table>
+                                </tbody>
+                                <?php if (count($orderItems) > 0): ?>
+                                    <tfoot>
+                                        <tr>
+                                            <th colspan="4">Order total</th>
+                                            <th colspan="2">RM<?= number_format($orderTotal, 2) ?></th>
+                                        </tr>
+                                    </tfoot>
+                                <?php endif; ?>
+                            </table>
+                        </div>
+                    </section>
 
                     <form action="staff/staff_orders.php" method="POST"
                           onsubmit="return confirm('Mark this order as completed?');">

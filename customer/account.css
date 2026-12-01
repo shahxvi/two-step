@@ -1,109 +1,351 @@
-    body,
-    input,
-    textarea,
-    button,
-    a {
-        font-family: inherit;
-    }
+body {
+    color: #333;
+    background: #807166;
+    font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
+}
+
+input,
+textarea,
+button,
+a {
+    font-family: inherit;
+}
+
+.account-page {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 32px 20px 56px;
+    display: grid;
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+}
+
+.account-card {
+    box-sizing: border-box;
+    border: 1px solid #e3dfda;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 8px 26px rgba(48, 39, 31, 0.08);
+}
+
+.account-details,
+.orders-card {
+    padding: 28px;
+}
+
+.account-heading {
+    margin-bottom: 20px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #e8e4df;
+}
+
+.account-heading h1 {
+    margin: 2px 0 0;
+    color: #333;
+    font-size: clamp(24px, 3vw, 30px);
+    line-height: 1.2;
+}
+
+.eyebrow {
+    margin: 0;
+    color: #807166;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.username-display {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: #f5f2ef;
+    color: #6e665f;
+    font-size: 13px;
+}
+
+.username-display strong {
+    color: #333;
+}
+
+.account-message {
+    margin: 0 0 16px;
+    padding: 11px 13px;
+    border: 1px solid #c9dec8;
+    border-left: 4px solid #2e7d32;
+    border-radius: 7px;
+    background: #eef6ee;
+    color: #315b32;
+    font-size: 13px;
+}
+
+.account-form {
+    display: flex;
+    flex-direction: column;
+}
+
+.account-form label {
+    margin: 0 0 6px;
+    color: #4a423b;
+    font-size: 13px;
+    font-weight: 700;
+}
 
 .account-card input[type="text"],
 .account-card textarea {
-    font-family: "Lucida Sans Unicode", "Lucida Grande", Lucida, sans-serif !important;
-    font-size: 14px !important;
-    font-weight: 400 !important;
-    line-height: 1.5 !important;
-    letter-spacing: normal !important;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0 0 16px;
+    padding: 11px 12px;
+    border: 1px solid #d6d0ca;
+    border-radius: 7px;
+    background: #fff;
+    color: #333;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: normal;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.account-card button,
-.account-card .back-btn {
-        font-size: 14px;
-        line-height: 1.4;
+
+.account-card textarea {
+    resize: vertical;
+    min-height: 92px;
+}
+
+.account-card input[type="text"]:focus,
+.account-card textarea:focus {
+    border-color: #807166;
+    box-shadow: 0 0 0 3px rgba(128, 113, 102, 0.14);
+}
+
+.save-button,
+.browse-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 42px;
+    box-sizing: border-box;
+    padding: 10px 16px;
+    border: 1px solid #000;
+    border-radius: 6px;
+    background: #000;
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.save-button {
+    align-self: flex-start;
+}
+
+.save-button:hover,
+.save-button:focus-visible,
+.browse-button:hover,
+.browse-button:focus-visible {
+    border-color: #333;
+    background: #333;
+}
+
+.save-button:focus-visible,
+.browse-button:focus-visible,
+.order-header:focus-visible {
+    outline: 3px solid rgba(128, 113, 102, 0.35);
+    outline-offset: 2px;
+}
+
+.orders-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 16px;
+}
+
+.order-count {
+    flex: 0 0 auto;
+    margin-bottom: 2px;
+    padding: 5px 9px;
+    border-radius: 20px;
+    background: #e9e4df;
+    color: #4a423b;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.empty-orders {
+    padding: 28px 8px 8px;
+    text-align: center;
+}
+
+.empty-orders p {
+    margin: 0 0 18px;
+    color: #6e665f;
+}
+
+.order-list {
+    display: grid;
+    gap: 12px;
+}
+
+.order-accordion {
+    overflow: hidden;
+    border: 1px solid #d4cfc9;
+    border-radius: 8px;
+    background: #fafafa;
+}
+
+.order-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 13px 14px;
+    background: #fff;
+    list-style: none;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.order-header::-webkit-details-marker {
+    display: none;
+}
+
+.order-header:hover {
+    background: #f5f2ef;
+}
+
+.order-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.order-date {
+    color: #6e665f;
+    font-size: 12px;
+}
+
+.order-meta {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    text-align: right;
+}
+
+.status-badge {
+    padding: 4px 9px;
+    border-radius: 20px;
+    background: #e9e4df;
+    color: #4a423b;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.chevron {
+    color: #555;
+    font-size: 11px;
+    transition: transform 0.2s ease;
+}
+
+details[open] .chevron {
+    transform: rotate(180deg);
+}
+
+.order-body {
+    padding: 12px 14px 14px;
+    border-top: 1px solid #e2ddd7;
+    background: #fdfcfb;
+}
+
+.order-items-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.order-items-table th {
+    padding: 0 6px 8px;
+    border-bottom: 1px solid #e2ddd7;
+    color: #6e665f;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+}
+
+.order-items-table td {
+    padding: 9px 6px;
+    border-bottom: 1px solid #f0ece8;
+    vertical-align: middle;
+}
+
+.order-items-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.subtotal-heading,
+.subtotal-cell {
+    text-align: right;
+}
+
+.shoe-cell {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.shoe-thumb {
+    width: 42px;
+    height: 42px;
+    border: 1px solid #e2ddd7;
+    border-radius: 5px;
+    object-fit: cover;
+}
+
+@media (max-width: 860px) {
+    .account-page {
+        grid-template-columns: 1fr;
+        max-width: 680px;
+    }
+}
+
+@media (max-width: 600px) {
+    .account-page {
+        padding: 20px 12px 36px;
+        gap: 16px;
     }
 
-        .order-accordion {
-            border: 1px solid #d4cfc9;
-            border-radius: 6px;
-            margin-bottom: 12px;
-            overflow: hidden;
-            background: #fafafa;
-        }
-        .order-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px 16px;
-            cursor: pointer;
-            list-style: none;
-            background: #ffffff;
-            transition: background 0.2s;
-        }
-        .order-header::-webkit-details-marker {
-            display: none;
-        }
-        .order-header:hover {
-            background: #f5f2ef;
-        }
-        .order-info {
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-        }
-        .order-date {
-            font-size: 0.85rem;
-            color: #6e665f;
-        }
-        .order-meta {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .status-badge {
-            background: #e9e4df;
-            color: #4a423b;
-            font-size: 0.78rem;
-            font-weight: bold;
-            padding: 4px 10px;
-            border-radius: 20px;
-        }
-        .chevron {
-            font-size: 0.75rem;
-            color: #555;
-            transition: transform 0.2s ease;
-        }
-        details[open] .chevron {
-            transform: rotate(180deg);
-        }
-        .order-body {
-            padding: 14px 16px;
-            border-top: 1px solid #e2ddd7;
-            background: #fdfcfb;
-        }
-        .order-items-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.9rem;
-        }
-        .order-items-table th {
-            text-align: left;
-            color: #6e665f;
-            font-weight: 600;
-            padding-bottom: 8px;
-            border-bottom: 1px solid #e2ddd7;
-        }
-        .order-items-table td {
-            padding: 8px 0;
-            border-bottom: 1px solid #f0ece8;
-            vertical-align: middle;
-        }
-        .shoe-cell {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .shoe-thumb {
-            width: 42px;
-            height: 42px;
-            object-fit: cover;
-            border-radius: 4px;
-            border: 1px solid #e2ddd7;
-        }
+    .account-details,
+    .orders-card {
+        padding: 20px 16px;
+    }
+
+    .order-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .order-meta {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .order-meta .chevron {
+        margin-left: auto;
+    }
+
+    .order-items-table th:nth-child(2),
+    .order-items-table td:nth-child(2) {
+        display: none;
+    }
+}
