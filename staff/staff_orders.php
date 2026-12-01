@@ -31,12 +31,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$stmt = $conn->prepare("SELECT username FROM user WHERE user_id = ?");
-$stmt->bind_param("i", $_SESSION['user_id']);
-$stmt->execute();
-$staff = $stmt->get_result()->fetch_assoc();
-$staffName = $staff ? $staff['username'] : "Staff";
-
 $sql = "SELECT
             co.customer_order_id,
             COALESCE(NULLIF(u.fullname, ''), u.username) AS customer_name,
@@ -70,10 +64,10 @@ while ($result && $row = $result->fetch_assoc()) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>2 Step Sneakers: Staff Dashboard</title>
+    <title>2 Step Sneakers: Staff Orders</title>
     <base href="/two-step/">
     <link rel="icon" type="image/png" href="images/logo.png">
-    <link rel="stylesheet" href="staff/staff_orders.css">
+    <link rel="stylesheet" href="staff/staff_orders.css?v=2">
     <link rel="stylesheet" href="site-nav.css">
 </head>
 
@@ -92,46 +86,49 @@ while ($result && $row = $result->fetch_assoc()) {
     </header>
 
     <main>
-        <h1>Hello <?= e($staffName) ?>!</h1>
-
         <div class="panel orders-panel">
-            <h2>Orders</h2>
-            <table class="orders-table">
-                <thead>
-                    <tr>
-                        <th>Order ID</th>
-                        <th>Customer Name</th>
-                        <th>Items Ordered</th>
-                        <th>Price (RM)</th>
-                        <th>Quantity</th>
-                        <th>Date &amp; Time</th>
-                        <th>Manage</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php if (count($orders) > 0): ?>
-                        <?php foreach ($orders as $row): ?>
-                            <tr>
-                                <td>#ORD<?= str_pad($row['customer_order_id'], 3, "0", STR_PAD_LEFT) ?></td>
-                                <td><?= e($row['customer_name']) ?></td>
-                                <td><?= e($row['items_ordered']) ?></td>
-                                <td>RM<?= number_format($row['total_price'], 0) ?></td>
-                                <td><?= (int)$row['total_quantity'] ?></td>
-                                <td><?= date("d M Y, h:i A", strtotime($row['order_date_time'])) ?></td>
-                                <td><button class="manage-btn" onclick="openPopup(<?= (int)$row['customer_order_id'] ?>)">Manage</button></td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php else: ?>
-                        <tr><td colspan="7" class="no-order">No orders yet.</td></tr>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
+            <div class="orders-heading">
+                <h2>Orders</h2>
+                <div class="orders-toolbar">
+                    <label class="visually-hidden" for="orders-search">Search orders by order ID, customer, or item</label>
+                    <input
+                        id="orders-search"
+                        class="orders-search"
+                        type="search"
+                        placeholder="Search order ID, customer, or item..."
+                        aria-controls="order-groups"
+                    >
+                    <p id="orders-search-status" class="orders-search-status" role="status" aria-live="polite"></p>
+                </div>
+            </div>
+            <div id="order-groups" class="order-groups">
+                <?php if ($orders): ?>
+                    <?php foreach ($orders as $row): ?>
+                        <?php
+                        $oid = (int)$row['customer_order_id'];
+                        $orderCode = '#ORD' . str_pad((string)$oid, 3, '0', STR_PAD_LEFT);
+                        ?>
+                        <details
+                            class="order-group"
+                            data-search="<?= e($orderCode . ' ' . $row['customer_name'] . ' ' . $row['customer_username'] . ' ' . $row['items_ordered'] . ' ' . $row['customer_phone'] . ' ' . $row['customer_address']) ?>"
+                            <?= isset($_GET['open']) && (int)$_GET['open'] === $oid ? 'open' : '' ?>
+                        >
+                            <summary class="order-group-summary">
+                                <span class="order-summary-info">
+                                    <span class="order-reference"><?= e($orderCode) ?></span>
+                                    <strong class="order-customer"><?= e($row['customer_name']) ?></strong>
+                                    <span class="order-items-preview"><?= e($row['items_ordered']) ?></span>
+                                    <span class="order-date-preview">Placed <?= date("d M Y, h:i A", strtotime($row['order_date_time'])) ?></span>
+                                </span>
+                                <span class="order-summary-stats">
+                                    <span class="order-total">RM<?= number_format((float)$row['total_price'], 2) ?></span>
+                                    <span class="order-quantity"><?= (int)$row['total_quantity'] ?> <?= (int)$row['total_quantity'] === 1 ? 'item' : 'items' ?></span>
+                                </span>
+                                <span class="order-chevron" aria-hidden="true">▼</span>
+                            </summary>
 
-        <?php foreach ($orders as $row): ?>
+                            <div class="order-content">
             <?php
-            $oid = (int)$row['customer_order_id'];
-
             $stmt = $conn->prepare("SELECT od.shoe_variant_id, s.shoe_name, s.image_path,
                                            b.brand_name, sv.shoe_price, sz.size_uk,
                                            cl.color_name, od.quantity
@@ -153,112 +150,130 @@ while ($result && $row = $result->fetch_assoc()) {
                 $orderItems[] = $item;
             }
             ?>
-            <div id="popup-<?= $oid ?>" class="popup-bg">
-                <div class="popup-box">
-                    <span class="close-btn" onclick="closePopup(<?= $oid ?>)">&times;</span>
-                    <h2>Manage #ORD<?= str_pad($oid, 3, "0", STR_PAD_LEFT) ?></h2>
-                    <p class="order-date-detail">
-                        Placed <?= date("d M Y, h:i A", strtotime($row['order_date_time'])) ?>
-                    </p>
 
-                    <section class="customer-details" aria-labelledby="customer-details-<?= $oid ?>">
-                        <h3 id="customer-details-<?= $oid ?>">Customer Details</h3>
-                        <dl>
-                            <div>
-                                <dt>Full name</dt>
-                                <dd><?= e($row['customer_name']) ?></dd>
-                            </div>
-                            <div>
-                                <dt>Username</dt>
-                                <dd><?= e($row['customer_username']) ?></dd>
-                            </div>
-                            <div>
-                                <dt>Phone</dt>
-                                <dd><?= e($row['customer_phone'] ?: 'Not provided') ?></dd>
-                            </div>
-                            <div>
-                                <dt>Delivery address</dt>
-                                <dd><?= nl2br(e($row['customer_address'] ?: 'Not provided')) ?></dd>
-                            </div>
-                        </dl>
-                    </section>
+                                <section class="customer-details" aria-labelledby="customer-details-<?= $oid ?>">
+                                    <h3 id="customer-details-<?= $oid ?>">Customer Details</h3>
+                                    <dl>
+                                        <div>
+                                            <dt>Full name</dt>
+                                            <dd><?= e($row['customer_name']) ?></dd>
+                                        </div>
+                                        <div>
+                                            <dt>Username</dt>
+                                            <dd><?= e($row['customer_username']) ?></dd>
+                                        </div>
+                                        <div>
+                                            <dt>Phone</dt>
+                                            <dd><?= e($row['customer_phone'] ?: 'Not provided') ?></dd>
+                                        </div>
+                                        <div>
+                                            <dt>Delivery address</dt>
+                                            <dd><?= nl2br(e($row['customer_address'] ?: 'Not provided')) ?></dd>
+                                        </div>
+                                    </dl>
+                                </section>
 
-                    <section class="order-items-detail" aria-labelledby="order-items-<?= $oid ?>">
-                        <h3 id="order-items-<?= $oid ?>">Order Items</h3>
-                        <div class="order-items-scroll">
-                            <table class="orders-table order-details-table">
-                                <thead>
-                                    <tr>
-                                        <th>Shoe</th>
-                                        <th>Variant</th>
-                                        <th>Price</th>
-                                        <th>Qty</th>
-                                        <th>Subtotal</th>
-                                        <th></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                <?php if (count($orderItems) > 0): ?>
-                                    <?php foreach ($orderItems as $item): ?>
-                            <tr>
-                                <td>
-                                    <div class="order-shoe">
-                                        <img src="<?= e($item['image_path']) ?>" alt="" class="order-shoe-image">
-                                        <span>
-                                            <?php if (!empty($item['brand_name'])): ?>
-                                                <small><?= e($item['brand_name']) ?></small>
+                                <section class="order-items-detail" aria-labelledby="order-items-<?= $oid ?>">
+                                    <h3 id="order-items-<?= $oid ?>">Order Items</h3>
+                                    <div class="order-items-scroll">
+                                        <table class="order-details-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Shoe</th>
+                                                    <th>Variant</th>
+                                                    <th>Price (RM)</th>
+                                                    <th>Qty</th>
+                                                    <th>Subtotal (RM)</th>
+                                                    <th>Manage</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <?php if ($orderItems): ?>
+                                                    <?php foreach ($orderItems as $item): ?>
+                                                        <tr>
+                                                            <td>
+                                                                <div class="order-shoe">
+                                                                    <img src="<?= e($item['image_path']) ?>" alt="" class="order-shoe-image">
+                                                                    <span>
+                                                                        <?php if (!empty($item['brand_name'])): ?>
+                                                                            <small><?= e($item['brand_name']) ?></small>
+                                                                        <?php endif; ?>
+                                                                        <?= e($item['shoe_name']) ?>
+                                                                    </span>
+                                                                </div>
+                                                            </td>
+                                                            <td>UK <?= e($item['size_uk'] ?? 'N/A') ?> &middot; <?= e($item['color_name'] ?? 'N/A') ?></td>
+                                                            <td><?= number_format((float)$item['shoe_price'], 2) ?></td>
+                                                            <td><?= (int)$item['quantity'] ?></td>
+                                                            <td><?= number_format($item['line_total'], 2) ?></td>
+                                                            <td>
+                                                                <form action="staff/staff_orders.php" method="POST">
+                                                                    <input type="hidden" name="action" value="remove_item">
+                                                                    <input type="hidden" name="order_id" value="<?= $oid ?>">
+                                                                    <input type="hidden" name="shoe_variant_id" value="<?= (int)$item['shoe_variant_id'] ?>">
+                                                                    <button type="submit" class="remove-btn">Remove</button>
+                                                                </form>
+                                                            </td>
+                                                        </tr>
+                                                    <?php endforeach; ?>
+                                                <?php else: ?>
+                                                    <tr><td colspan="6" class="no-order">No items in this order.</td></tr>
+                                                <?php endif; ?>
+                                            </tbody>
+                                            <?php if ($orderItems): ?>
+                                                <tfoot>
+                                                    <tr>
+                                                        <th colspan="4">Order total</th>
+                                                        <th colspan="2">RM<?= number_format($orderTotal, 2) ?></th>
+                                                    </tr>
+                                                </tfoot>
                                             <?php endif; ?>
-                                            <?= e($item['shoe_name']) ?>
-                                        </span>
+                                        </table>
                                     </div>
-                                </td>
-                                <td>UK <?= e($item['size_uk'] ?? 'N/A') ?> &middot; <?= e($item['color_name'] ?? 'N/A') ?></td>
-                                <td>RM<?= number_format((float)$item['shoe_price'], 2) ?></td>
-                                <td><?= (int)$item['quantity'] ?></td>
-                                <td>RM<?= number_format($item['line_total'], 2) ?></td>
-                                <td>
-                                    <form action="staff/staff_orders.php" method="POST">
-                                        <input type="hidden" name="action" value="remove_item">
-                                        <input type="hidden" name="order_id" value="<?= $oid ?>">
-                                        <input type="hidden" name="shoe_variant_id" value="<?= (int)$item['shoe_variant_id'] ?>">
-                                        <button type="submit" class="remove-btn">Remove</button>
-                                    </form>
-                                </td>
-                            </tr>
-                                    <?php endforeach; ?>
-                        <?php else: ?>
-                            <tr><td colspan="6" class="no-order">No items in this order.</td></tr>
-                        <?php endif; ?>
-                                </tbody>
-                                <?php if (count($orderItems) > 0): ?>
-                                    <tfoot>
-                                        <tr>
-                                            <th colspan="4">Order total</th>
-                                            <th colspan="2">RM<?= number_format($orderTotal, 2) ?></th>
-                                        </tr>
-                                    </tfoot>
-                                <?php endif; ?>
-                            </table>
-                        </div>
-                    </section>
+                                </section>
 
-                    <form action="staff/staff_orders.php" method="POST"
-                          onsubmit="return confirm('Mark this order as completed?');">
-                        <input type="hidden" name="action" value="complete_order">
-                        <input type="hidden" name="order_id" value="<?= $oid ?>">
-                        <button type="submit" class="complete-btn">Mark as completed</button>
-                    </form>
-                </div>
+                                <form class="complete-order-form" action="staff/staff_orders.php" method="POST"
+                                      onsubmit="return confirm('Mark this order as completed?');">
+                                    <input type="hidden" name="action" value="complete_order">
+                                    <input type="hidden" name="order_id" value="<?= $oid ?>">
+                                    <button type="submit" class="complete-btn">Mark as completed</button>
+                                </form>
+                            </div>
+                        </details>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <p class="no-orders">No orders yet.</p>
+                <?php endif; ?>
             </div>
-        <?php endforeach; ?>
+            <p id="orders-no-results" class="orders-no-results" hidden>No orders match your search.</p>
+        </div>
     </main>
 
     <script>
-        function openPopup(id)  { document.getElementById("popup-" + id).style.display = "flex"; }
-        function closePopup(id) { document.getElementById("popup-" + id).style.display = "none"; }
+        const ordersSearch = document.getElementById('orders-search');
+        const orderGroups = Array.from(document.querySelectorAll('.order-group'));
+        const searchStatus = document.getElementById('orders-search-status');
+        const noSearchResults = document.getElementById('orders-no-results');
 
-        const open = new URLSearchParams(window.location.search).get("open");
-        if (open && document.getElementById("popup-" + open)) openPopup(open);
+        function filterOrders() {
+            const queryTerms = ordersSearch.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+            let visibleOrders = 0;
+
+            orderGroups.forEach((group) => {
+                const orderText = group.dataset.search.toLocaleLowerCase();
+                const matches = queryTerms.every((term) => orderText.includes(term));
+                group.hidden = !matches;
+                if (matches) visibleOrders++;
+            });
+
+            noSearchResults.hidden = visibleOrders !== 0 || orderGroups.length === 0;
+            searchStatus.textContent = queryTerms.length
+                ? `Showing ${visibleOrders} matching ${visibleOrders === 1 ? 'order' : 'orders'}.`
+                : `${orderGroups.length} ${orderGroups.length === 1 ? 'order' : 'orders'}`;
+        }
+
+        ordersSearch.addEventListener('input', filterOrders);
+        filterOrders();
     </script>
 </body>
 </html>
