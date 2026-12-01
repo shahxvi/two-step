@@ -49,6 +49,11 @@ include 'cart_logic.php';
                 <div class="cart-items">
                     <?php foreach ($cart_data as $item): ?>
                         <article class="cart-item-row">
+                            <img
+                                class="cart-item-image"
+                                src="<?php echo htmlspecialchars($item['image_path'], ENT_QUOTES, 'UTF-8'); ?>"
+                                alt=""
+                            >
                             <div class="item-details">
                                 <h2 class="item-name"><?php echo htmlspecialchars($item['name'], ENT_QUOTES, 'UTF-8'); ?></h2>
                                 <p class="item-variant">

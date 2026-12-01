@@ -52,6 +52,7 @@ $stmt_var->close();
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>2 Step Sneakers - Shoe Details</title>
     <base href="/two-step/">
     <link rel="icon" type="image/png" href="images/logo.png"/>
@@ -71,46 +72,59 @@ $stmt_var->close();
     </header>
 
 
-    <div style="max-width: 300px; margin: 50px auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
-        
-        <img src="<?= htmlspecialchars($shoe['image_path']) ?>" alt="<?= htmlspecialchars($shoe['shoe_name']) ?>" style="width: 100%; border-radius: 10px;">
-        <h2><?= htmlspecialchars($shoe['shoe_name']) ?></h2>
-        <p><?= htmlspecialchars($shoe['description'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
-        <?php if (!empty($variants)): ?>
-            <form action="customer/cart/add_to_cart.php" method="POST">
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['cart_csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
-                <label for="sizeSelect"><b>Choose Size (UK):</b></label>
-                <select id="sizeSelect" required style="width: 100%; padding: 8px; margin: 10px 0;">
-                    <option value="">-- Choose size --</option>
-                    <?php foreach ($sizeOptions as $sizeId => $sizeUk): ?>
-                        <option value="<?= (int)$sizeId ?>"><?= htmlspecialchars($sizeUk, ENT_QUOTES, 'UTF-8') ?></option>
-                    <?php endforeach; ?>
-                </select>
+    <main class="shoe-detail-page">
+        <div class="shoe-detail-layout">
+            <section class="shoe-overview" aria-labelledby="shoe-name">
+                <img
+                    class="shoe-detail-image"
+                    src="<?= htmlspecialchars($shoe['image_path'], ENT_QUOTES, 'UTF-8') ?>"
+                    alt="<?= htmlspecialchars($shoe['shoe_name'], ENT_QUOTES, 'UTF-8') ?>"
+                >
+                <h1 id="shoe-name"><?= htmlspecialchars($shoe['shoe_name'], ENT_QUOTES, 'UTF-8') ?></h1>
+                <p class="shoe-description"><?= htmlspecialchars($shoe['description'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
+            </section>
 
-                <label for="colorSelect"><b>Choose Color:</b></label>
-                <select id="colorSelect" required style="width: 100%; padding: 8px; margin: 10px 0;">
-                    <option value="">-- Choose color --</option>
-                    <?php foreach ($colorOptions as $colorId => $colorName): ?>
-                        <option value="<?= (int)$colorId ?>"><?= htmlspecialchars($colorName, ENT_QUOTES, 'UTF-8') ?></option>
-                    <?php endforeach; ?>
-                </select>
+            <section class="shoe-options" aria-labelledby="shoe-options-heading">
+                <h2 id="shoe-options-heading">Choose your options</h2>
+                <?php if (!empty($variants)): ?>
+                    <form class="shoe-detail-form" action="customer/cart/add_to_cart.php" method="POST">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['cart_csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+                        <div class="shoe-option-field">
+                            <label for="sizeSelect">Choose Size (UK)</label>
+                            <select id="sizeSelect" required>
+                                <option value="">-- Choose size --</option>
+                                <?php foreach ($sizeOptions as $sizeId => $sizeUk): ?>
+                                    <option value="<?= (int)$sizeId ?>"><?= htmlspecialchars($sizeUk, ENT_QUOTES, 'UTF-8') ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
 
-                <p><strong id="variantPrice" aria-live="polite">Choose a size and color to see the price.</strong></p>
-                <p id="variantAvailability" aria-live="polite"></p>
-                <input type="hidden" name="shoe_variant_id" id="shoeVariantId">
-                <button id="addToCartButton" type="submit" disabled style="background: black; color: white; padding: 10px 15px; border: none; width: 100%; border-radius: 5px; cursor: pointer;">Add to Cart</button>
-            </form>
-        <?php else: ?>
-            <p style="color: #b91c1c; font-weight: bold; margin: 15px 0;">This product is currently unavailable.</p>
-        <?php endif; ?>
+                        <div class="shoe-option-field">
+                            <label for="colorSelect">Choose Color</label>
+                            <select id="colorSelect" required>
+                                <option value="">-- Choose color --</option>
+                                <?php foreach ($colorOptions as $colorId => $colorName): ?>
+                                    <option value="<?= (int)$colorId ?>"><?= htmlspecialchars($colorName, ENT_QUOTES, 'UTF-8') ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
 
-        <?php if (($_GET['error'] ?? '') === 'out_of_stock'): ?>
-            <p role="alert" style="color: #b91c1c;">That size and color is out of stock.</p>
-        <?php endif; ?>
+                        <p class="shoe-variant-price"><strong id="variantPrice" aria-live="polite">Choose a size and color to see the price.</strong></p>
+                        <p id="variantAvailability" class="shoe-variant-availability" aria-live="polite"></p>
+                        <input type="hidden" name="shoe_variant_id" id="shoeVariantId">
+                        <button id="addToCartButton" class="shoe-add-to-cart" type="submit" disabled>Add to Cart</button>
+                    </form>
+                <?php else: ?>
+                    <p class="shoe-unavailable">This product is currently unavailable.</p>
+                <?php endif; ?>
 
-        <br>
-        <a href="customer/browse.php" style="background: black; color: white; padding: 10px 15px; border: none; width: 100%; border-radius: 5px; text-decoration: none;">Back to Browse</a>
-    </div>
+                <?php if (($_GET['error'] ?? '') === 'out_of_stock'): ?>
+                    <p class="shoe-stock-error" role="alert">That size and color is out of stock.</p>
+                <?php endif; ?>
+            </section>
+        </div>
+        <a class="shoe-detail-back" href="customer/browse.php">Back to Browse</a>
+    </main>
     <script>
         const variants = <?= json_encode(
             $variants,
