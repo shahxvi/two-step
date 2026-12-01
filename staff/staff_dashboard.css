@@ -18,8 +18,10 @@ body {
 }
 
 main {
-    padding: 20px;
-    max-width: 1200px;
+    display: grid;
+    gap: 24px;
+    padding: 32px 20px 56px;
+    max-width: 1120px;
     margin: 0 auto;
 }
 
@@ -33,5 +35,149 @@ main {
     max-width: 100%;
     height: 95px;
     display: block;
+}
+
+.top-seller-card {
+    box-sizing: border-box;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 14px;
+    background: #eae7e2;
+    box-shadow: 0 8px 26px rgba(48, 39, 31, 0.12);
+}
+
+.welcome-panel {
+    padding: 8px 4px 0;
+}
+
+.eyebrow {
+    margin: 0 0 8px;
+    color: #807166;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.welcome-panel h1 {
+    margin: 0;
+    color: #eae7e2;
+    font-size: clamp(24px, 4vw, 32px);
+    line-height: 1.15;
+}
+
+.top-seller-card {
+    padding: clamp(20px, 4vw, 32px);
+}
+
+.top-seller-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 16px;
+    margin-bottom: 20px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #d5d0c8;
+}
+
+.top-seller-heading .eyebrow {
+    margin-bottom: 4px;
+}
+
+.top-seller-heading h2 {
+    margin: 0;
+    color: #302923;
+    font-size: clamp(22px, 3vw, 28px);
+}
+
+.sales-caption {
+    flex: 0 0 auto;
+    color: #766b62;
+    font-size: 13px;
+}
+
+.top-seller-content {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 18px;
+    border: 1px solid #ded9d2;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.top-seller-image {
+    width: 140px;
+    height: 120px;
+    flex: 0 0 140px;
+    border-radius: 8px;
+    background: #f5f2ef;
+    object-fit: contain;
+}
+
+.top-seller-details {
+    min-width: 0;
+}
+
+.top-seller-brand {
+    margin: 0 0 5px;
+    color: #807166;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.top-seller-details h3 {
+    margin: 0;
+    color: #302923;
+    font-size: clamp(22px, 3vw, 30px);
+    overflow-wrap: anywhere;
+}
+
+.units-sold {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    margin: 12px 0 0;
+    color: #665c54;
+    font-size: 14px;
+}
+
+.units-sold strong {
+    color: #302923;
+    font-size: 20px;
+}
+
+.no-sales {
+    margin: 0;
+    padding: 24px 18px;
+    border-radius: 8px;
+    background: #fff;
+    color: #665c54;
+}
+
+@media (max-width: 600px) {
+    main {
+        gap: 16px;
+        padding: 20px 12px 36px;
+    }
+
+    .top-seller-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .top-seller-content {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 16px;
+        padding: 14px;
+    }
+
+    .top-seller-image {
+        width: 100%;
+        height: 180px;
+        flex-basis: auto;
+    }
 }
 
