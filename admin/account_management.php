@@ -297,7 +297,7 @@ if ($isEditing && $editingIsActive === null) {
                         Account status:
                         <?= $editingIsActive ? 'Active' : 'Deactivated' ?>
                     </p>
-                    <form method="POST" onsubmit="return confirm('<?= $editingIsActive ? 'Deactivate' : 'Activate' ?> this account?');">
+                    <form method="POST" data-confirm="<?= $editingIsActive ? 'Deactivate' : 'Activate' ?> this account?">
                         <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                         <input type="hidden" name="type" value="<?= e($type) ?>">
                         <input type="hidden" name="action" value="toggle_active">
@@ -349,5 +349,6 @@ if ($isEditing && $editingIsActive === null) {
             </div>
         </section>
     </main>
+    <script src="site-confirm.js" defer></script>
 </body>
 </html>

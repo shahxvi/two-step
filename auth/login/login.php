@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../config/db.php';
+require_once __DIR__ . '/../auth_feedback.php';
 
 const ROLE_ADMIN    = 1;
 const ROLE_STAFF    = 2;
@@ -28,11 +29,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
 
         if ($password_valid && $user['leave_date'] !== null) {
-            echo "<script>
-                    alert('This account is deactivated. Please contact an administrator.');
-                    window.location.href = 'login.html';
-                  </script>";
-            exit();
+            render_auth_feedback(
+                'This account is deactivated. Please contact an administrator.',
+                'auth/login/login.html'
+            );
         }
 
         // Rehash when PHP's default algorithm or cost has changed.
@@ -65,10 +65,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
     }
 
-    echo "<script>
-            alert('Invalid username or password.');
-            window.location.href = 'login.html';
-          </script>";
-    exit();
+    render_auth_feedback('Invalid username or password.', 'auth/login/login.html');
 }
 ?>

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../config/db.php';
+require_once __DIR__ . '/../auth_feedback.php';
 
 const ROLE_ADMIN    = 1;
 const ROLE_STAFF    = 2;
@@ -10,11 +11,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $password = $_POST['password'] ?? '';
 
     if ($username === '' || strlen($password) < 6) {
-        echo "<script>
-                alert('Enter a username and a password of at least 6 characters.');
-                window.location.href = 'sign_up.html';
-              </script>";
-        exit();
+        render_auth_feedback(
+            'Enter a username and a password of at least 6 characters.',
+            'auth/signup/sign_up.html'
+        );
     }
 
     $role_id = ROLE_CUSTOMER;
@@ -25,11 +25,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $result = $check_user->get_result();
 
     if ($result->num_rows > 0) {
-        echo "<script>
-                alert('Username already exists. Please choose a different username.');
-                window.location.href = 'sign_up.html';
-              </script>";
-        exit();
+        render_auth_feedback(
+            'Username already exists. Please choose a different username.',
+            'auth/signup/sign_up.html'
+        );
     }
 
     $password_hash = password_hash($password, PASSWORD_DEFAULT);
@@ -49,11 +48,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         header("Location: ../../customer/browse.php");
         exit();
     } else {
-        echo "<script>
-                alert('Error occurred while registering.');
-                window.location.href = 'sign_up.html';
-              </script>";
-        exit();
+        render_auth_feedback(
+            'Error occurred while registering.',
+            'auth/signup/sign_up.html'
+        );
     }
 }
 ?>

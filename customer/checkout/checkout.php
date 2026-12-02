@@ -351,7 +351,7 @@ function checkout_e($value): string
                     <?php endif; ?>
                     <div class="receipt-actions no-print">
                         <a href="customer/browse.php" class="receipt-btn">Continue Shopping</a>
-                        <a href="#" class="receipt-btn" onclick="window.print(); return false;">Print Receipt</a>
+                        <button id="print-receipt" class="receipt-btn" type="button">Print Receipt</button>
                     </div>
                 <?php elseif (!$isReceipt && $cartData): ?>
                     <p>Review your items before placing the order. Stock is confirmed when you place it.</p>
@@ -395,5 +395,6 @@ function checkout_e($value): string
             </div>
         </div>
     </main>
+    <script src="customer/checkout/checkout.js" defer></script>
 </body>
 </html>

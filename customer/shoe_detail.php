@@ -89,7 +89,20 @@ $stmt_var->close();
             <section class="shoe-options" aria-labelledby="shoe-options-heading">
                 <h2 id="shoe-options-heading">Choose your options</h2>
                 <?php if (!empty($variants)): ?>
-                    <form class="shoe-detail-form" action="customer/cart/add_to_cart.php" method="POST">
+                    <form
+                        class="shoe-detail-form"
+                        action="customer/cart/add_to_cart.php"
+                        method="POST"
+                        data-variants="<?= htmlspecialchars(
+                            json_encode(
+                                $variants,
+                                JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE
+                            ),
+                            ENT_QUOTES,
+                            'UTF-8'
+                        ) ?>"
+                        data-shoe-name="<?= htmlspecialchars($shoe['shoe_name'], ENT_QUOTES, 'UTF-8') ?>"
+                    >
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['cart_csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
                         <div class="shoe-option-field">
                             <label for="sizeSelect">Choose Size (UK)</label>
@@ -127,53 +140,6 @@ $stmt_var->close();
         </div>
         <a class="shoe-detail-back" href="customer/browse.php">Back to Browse</a>
     </main>
-    <script>
-        const variants = <?= json_encode(
-            $variants,
-            JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
-        ) ?>;
-        const sizeSelect = document.getElementById('sizeSelect');
-        const colorSelect = document.getElementById('colorSelect');
-        const variantId = document.getElementById('shoeVariantId');
-        const variantPrice = document.getElementById('variantPrice');
-        const variantAvailability = document.getElementById('variantAvailability');
-        const addToCartButton = document.getElementById('addToCartButton');
-        const shoeDetailImage = document.getElementById('shoeDetailImage');
-        const shoeName = <?= json_encode(
-            $shoe['shoe_name'],
-            JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
-        ) ?>;
-
-        function updateVariantSelection() {
-            const selectedVariant = variants.find(variant =>
-                String(variant.size_id) === sizeSelect.value &&
-                String(variant.color_id) === colorSelect.value
-            );
-            const selectedColorVariant = selectedVariant || variants.find(variant =>
-                String(variant.color_id) === colorSelect.value
-            );
-            if (selectedColorVariant) {
-                shoeDetailImage.src = selectedColorVariant.image_path;
-                shoeDetailImage.alt = `${shoeName} - ${selectedColorVariant.color_name}`;
-            }
-
-            variantId.value = selectedVariant ? selectedVariant.shoe_variant_id : '';
-            addToCartButton.disabled = !selectedVariant ||
-                Number(selectedVariant.quantity) < 1 ||
-                Number(selectedVariant.status_id) !== 1;
-
-            if (!selectedVariant) {
-                variantPrice.textContent = 'This size and color combination is unavailable.';
-                variantAvailability.textContent = '';
-                return;
-            }
-
-            variantPrice.textContent = `RM${Number(selectedVariant.shoe_price).toFixed(2)}`;
-            variantAvailability.textContent = addToCartButton.disabled ? 'Out of stock' : 'In stock';
-        }
-
-        sizeSelect.addEventListener('change', updateVariantSelection);
-        colorSelect.addEventListener('change', updateVariantSelection);
-    </script>
+    <script src="customer/shoe_detail.js" defer></script>
 </body>
 </html>

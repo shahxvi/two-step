@@ -161,6 +161,7 @@ body {
     border-radius: 6px;
     background-color: black;
     color: white;
+    font-family: inherit;
     font-size: 15px;
     font-weight: bold;
     text-decoration: none;
