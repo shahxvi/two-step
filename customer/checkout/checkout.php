@@ -81,12 +81,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        $orderStatusId = 1;
         $orderInsert = $conn->prepare(
-            'INSERT INTO customer_order (user_id, status_id, order_date_time)
-             VALUES (?, ?, NOW())'
+            "INSERT INTO customer_order (user_id, status_id, order_date_time)
+             SELECT ?, status_id, NOW()
+             FROM status
+             WHERE status = 'Pending'"
         );
-        $orderInsert->bind_param('ii', $userId, $orderStatusId);
+        $orderInsert->bind_param('i', $userId);
         $orderInsert->execute();
         $orderId = (int)$orderInsert->insert_id;
         $orderInsert->close();

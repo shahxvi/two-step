@@ -34,7 +34,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     $password_hash = password_hash($password, PASSWORD_DEFAULT);
 
-    $stmt = $conn->prepare("INSERT INTO user (username, password, role_id) VALUES (?, ?, ?)");
+    $stmt = $conn->prepare(
+        "INSERT INTO user (username, password, join_date, role_id) VALUES (?, ?, CURRENT_TIMESTAMP, ?)"
+    );
     $stmt->bind_param("ssi", $username, $password_hash, $role_id);
 
     if ($stmt->execute()) {

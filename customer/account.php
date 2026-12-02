@@ -46,13 +46,14 @@ $user = $stmt_user->get_result()->fetch_assoc();
 $stmt_user->close();
 
 $orders = [];
-$sql_orders = "SELECT co.customer_order_id, co.user_id, co.status_id, co.order_date_time, co.is_completed,
+$sql_orders = "SELECT co.customer_order_id, co.user_id, co.order_date_time, order_status.status AS status_label,
                       s.shoe_name, s.image_path,
                       sv.shoe_price, sv.size_id, sv.color_id,
                       sz.size_cm, sz.size_us, sz.size_uk, sz.size_eu,
                       cl.color_name,
                       od.order_details_id, od.quantity
                FROM `customer_order` co
+               JOIN `status` order_status ON co.status_id = order_status.status_id
                JOIN `order_details` od ON co.customer_order_id = od.customer_order_id
                JOIN `shoe_variant` sv ON od.shoe_variant_id = sv.shoe_variant_id
                JOIN `shoe` s ON sv.shoe_id = s.shoe_id
@@ -70,7 +71,6 @@ if ($stmt_orders) {
     while ($row = $res_orders->fetch_assoc()) {
         $oid = (int) $row['customer_order_id'];
         $lineTotal = (float) $row['shoe_price'] * (int) $row['quantity'];
-        $statusLabel = ((int) $row['is_completed'] === 1) ? 'Completed' : 'Pending';
 
         if (!empty($row['size_uk'])) {
             $sizeText = 'UK ' . $row['size_uk'];
@@ -93,7 +93,7 @@ if ($stmt_orders) {
                 'order_id'     => $oid,
                 'order_date'   => $row['order_date_time'],
                 'total_amount' => 0.0,
-                'status'       => $statusLabel,
+                'status'       => $row['status_label'],
                 'items'        => []
             ];
         }

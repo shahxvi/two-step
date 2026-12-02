@@ -22,7 +22,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($_POST['action'] === 'complete_order') {
-        $stmt = $conn->prepare("UPDATE customer_order SET is_completed = 1 WHERE customer_order_id = ?");
+        $stmt = $conn->prepare(
+            "UPDATE customer_order
+             SET status_id = (SELECT status_id FROM status WHERE status = 'Completed')
+             WHERE customer_order_id = ?
+               AND status_id = (SELECT status_id FROM status WHERE status = 'Pending')"
+        );
         $stmt->bind_param("i", $orderId);
         $stmt->execute();
 
@@ -42,11 +47,12 @@ $sql = "SELECT
             COALESCE(SUM(od.quantity), 0) AS total_quantity,
             co.order_date_time
         FROM customer_order co
+        JOIN status order_status ON co.status_id = order_status.status_id
         JOIN user u ON co.user_id = u.user_id
         LEFT JOIN order_details od ON co.customer_order_id = od.customer_order_id
         LEFT JOIN shoe_variant sv ON od.shoe_variant_id = sv.shoe_variant_id
         LEFT JOIN shoe s ON sv.shoe_id = s.shoe_id
-        WHERE co.is_completed = 0
+        WHERE order_status.status = 'Pending'
         GROUP BY co.customer_order_id, co.order_date_time, u.fullname, u.username,
                  u.phone, u.address
         ORDER BY co.order_date_time DESC

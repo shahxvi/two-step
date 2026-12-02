@@ -125,17 +125,16 @@ CREATE TABLE `customer_order` (
   `customer_order_id` bigint(20) NOT NULL,
   `user_id` bigint(20) NOT NULL,
   `status_id` bigint(20) NOT NULL,
-  `order_date_time` datetime NOT NULL,
-  `is_completed` tinyint(1) NOT NULL DEFAULT 0
+  `order_date_time` datetime NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `customer_order`
 --
 
-INSERT INTO `customer_order` (`customer_order_id`, `user_id`, `status_id`, `order_date_time`, `is_completed`) VALUES
-(5, 3, 1, '2026-11-19 11:41:18', 0),
-(6, 3, 1, '2026-11-30 00:54:22', 0);
+INSERT INTO `customer_order` (`customer_order_id`, `user_id`, `status_id`, `order_date_time`) VALUES
+(5, 3, 4, '2026-11-19 11:41:18'),
+(6, 3, 4, '2026-11-30 00:54:22');
 
 -- --------------------------------------------------------
 
@@ -487,7 +486,9 @@ CREATE TABLE `status` (
 INSERT INTO `status` (`status_id`, `status`, `status_description`) VALUES
 (1, 'In Stock', 'Shoe ready to buy.'),
 (2, 'Out of Stock', 'This stock size/color is finished.'),
-(3, 'Discontinued', 'This shoe no longer sold.');
+(3, 'Discontinued', 'This shoe no longer sold.'),
+(4, 'Pending', 'Order received and awaiting completion.'),
+(5, 'Completed', 'Order has been completed.');
 
 -- --------------------------------------------------------
 
@@ -702,7 +703,7 @@ ALTER TABLE `size`
 -- AUTO_INCREMENT for table `status`
 --
 ALTER TABLE `status`
-  MODIFY `status_id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `status_id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `user`

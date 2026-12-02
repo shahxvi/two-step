@@ -173,7 +173,14 @@ $categories = options($conn, 'category', 'category_id', 'category_name');
 $genders = options($conn, 'gender_target', 'gender_target_id', 'gender');
 $sizes = options($conn, 'size', 'size_id', 'size_uk');
 $colors = options($conn, 'color', 'color_id', 'color_name');
-$statuses = options($conn, 'status', 'status_id', 'status');
+$statuses = array_values(array_filter(
+    options($conn, 'status', 'status_id', 'status'),
+    static fn(array $status): bool => in_array(
+        $status['status'],
+        ['In Stock', 'Out of Stock', 'Discontinued'],
+        true
+    )
+));
 ?>
 <!DOCTYPE html>
 <html lang="en">
