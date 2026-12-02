@@ -1,5 +1,5 @@
 <?php
-function upload_shoe_image(array $file): string
+function upload_shoe_image(array $file, string $brand, string $shoeName, string $color): string
 {
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'] ?? '')) {
         throw new RuntimeException('Please select a valid image.');
@@ -21,7 +21,25 @@ function upload_shoe_image(array $file): string
         throw new RuntimeException('Only JPG, PNG, GIF, and WebP images are allowed.');
     }
 
-    $filename = 'shoe_' . bin2hex(random_bytes(8)) . '.' . $extensions[$imageInfo['mime']];
+    $parts = [];
+    foreach ([$brand, $shoeName, $color] as $part) {
+        $part = strtolower(trim($part));
+        $part = preg_replace('/[^a-z0-9]+/', '-', $part);
+        $part = trim(substr($part, 0, 80), '-');
+        if ($part === '') {
+            throw new RuntimeException('The brand, shoe name, and color must form a valid image filename.');
+        }
+        $parts[] = $part;
+    }
+
+    $filenameBase = implode('_', $parts);
+    $extension = $extensions[$imageInfo['mime']];
+    $filename = $filenameBase . '.' . $extension;
+    $suffix = 2;
+    while (file_exists(__DIR__ . '/../images/' . $filename)) {
+        $filename = $filenameBase . '_' . $suffix . '.' . $extension;
+        $suffix++;
+    }
     $targetPath = __DIR__ . '/../images/' . $filename;
 
     if (!move_uploaded_file($file['tmp_name'], $targetPath)) {

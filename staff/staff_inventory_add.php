@@ -215,11 +215,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         try {
             $imagePath = 'images/logo.png';
-            if (isset($_FILES['image']) && $_FILES['image']['error'] !== UPLOAD_ERR_NO_FILE) {
-                $imagePath = upload_shoe_image($_FILES['image']);
-                $savedImagePath = __DIR__ . '/../' . $imagePath;
-            }
-
             $conn->begin_transaction();
             $transactionStarted = true;
 
@@ -258,6 +253,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $shoeId = (int)$selectedShoeModel['shoe_id'];
                 $genderTargetId = (int)$selectedShoeModel['gender_target_id'];
+            }
+
+            if (isset($_FILES['image']) && $_FILES['image']['error'] !== UPLOAD_ERR_NO_FILE) {
+                $nameStmt = $conn->prepare(
+                    'SELECT b.brand_name, s.shoe_name, c.color_name
+                     FROM shoe AS s
+                     JOIN brand AS b ON b.brand_id = s.brand_id
+                     JOIN color AS c ON c.color_id = ?
+                     WHERE s.shoe_id = ?'
+                );
+                $nameStmt->bind_param('ii', $colorId, $shoeId);
+                $nameStmt->execute();
+                $imageNames = $nameStmt->get_result()->fetch_assoc();
+                $nameStmt->close();
+                if (!$imageNames) {
+                    throw new RuntimeException('Could not determine the shoe image filename.');
+                }
+
+                $imagePath = upload_shoe_image(
+                    $_FILES['image'],
+                    $imageNames['brand_name'],
+                    $imageNames['shoe_name'],
+                    $imageNames['color_name']
+                );
+                $savedImagePath = __DIR__ . '/../' . $imagePath;
             }
 
             $statusId = $quantity > 0 ? 1 : 2;

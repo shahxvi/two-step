@@ -9,6 +9,11 @@ if (!isset($_SESSION['user_id'])) {
     exit();
 }
 
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+$csrf_token = $_SESSION['csrf_token'];
+
 function account_title_case(string $value): string
 {
     $trimmed = trim($value);
@@ -21,21 +26,131 @@ function account_title_case(string $value): string
 
 $user_id = (int) $_SESSION['user_id'];
 $message = "";
+$error_message = "";
+$order_status_labels = [];
+$order_status_ids = [];
+
+$status_result = $conn->query("SELECT status_id, status FROM `status`");
+if (!$status_result) {
+    throw new RuntimeException("Unable to load order statuses.");
+}
+while ($status_row = $status_result->fetch_assoc()) {
+    $status_id = (int) $status_row['status_id'];
+    $status_label = (string) $status_row['status'];
+    $order_status_labels[$status_id] = $status_label;
+    if (in_array($status_label, ['Pending', 'Completed', 'Cancelled'], true)) {
+        $order_status_ids[$status_label] = $status_id;
+    }
+}
+$pending_status_id = $order_status_ids['Pending'] ?? null;
+$completed_status_id = $order_status_ids['Completed'] ?? null;
+$cancelled_status_id = $order_status_ids['Cancelled'] ?? null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $fullname = account_title_case($_POST['fullname'] ?? '');
-    $phone    = trim($_POST['phone'] ?? '');
-    $address  = account_title_case($_POST['address'] ?? '');
+    $posted_token = $_POST['csrf_token'] ?? '';
 
-    $stmt_update = $conn->prepare("UPDATE `user` SET fullname = ?, phone = ?, address = ? WHERE user_id = ?");
-    if ($stmt_update) {
-        $stmt_update->bind_param("sssi", $fullname, $phone, $address, $user_id);
-        if ($stmt_update->execute()) {
-            $message = "Account details saved.";
+    if (!is_string($posted_token) || !hash_equals($csrf_token, $posted_token)) {
+        $error_message = "Invalid request token.";
+    } elseif (($_POST['action'] ?? 'save_account') === 'cancel_order') {
+        $order_id = filter_var($_POST['order_id'] ?? null, FILTER_VALIDATE_INT);
+
+        if (!$order_id || $order_id <= 0) {
+            $error_message = "Invalid order selected.";
         } else {
-            $message = "Unable to save account details.";
+            $conn->begin_transaction();
+            try {
+                $stmt_order = $conn->prepare(
+                    "SELECT co.customer_order_id, co.status_id
+                     FROM `customer_order` co
+                     WHERE co.customer_order_id = ? AND co.user_id = ?
+                     FOR UPDATE"
+                );
+                if (!$stmt_order) {
+                    throw new RuntimeException("Failed to prepare order check.");
+                }
+                $stmt_order->bind_param("ii", $order_id, $user_id);
+                $stmt_order->execute();
+                $order_row = $stmt_order->get_result()->fetch_assoc();
+                $stmt_order->close();
+
+                if (
+                    !$order_row
+                    || $pending_status_id === null
+                    || $cancelled_status_id === null
+                    || (int) $order_row['status_id'] !== $pending_status_id
+                ) {
+                    throw new RuntimeException("Order cannot be cancelled.");
+                }
+
+                $stmt_items = $conn->prepare(
+                    "SELECT shoe_variant_id, quantity
+                     FROM `order_details`
+                     WHERE customer_order_id = ?"
+                );
+                if (!$stmt_items) {
+                    throw new RuntimeException("Failed to prepare order items.");
+                }
+                $stmt_items->bind_param("i", $order_id);
+                $stmt_items->execute();
+                $order_items = $stmt_items->get_result()->fetch_all(MYSQLI_ASSOC);
+                $stmt_items->close();
+
+                $stmt_restore = $conn->prepare(
+                    "UPDATE `shoe_variant`
+                     SET quantity = quantity + ?,
+                         status_id = CASE WHEN status_id = 2 THEN 1 ELSE status_id END
+                     WHERE shoe_variant_id = ?"
+                );
+                if (!$stmt_restore) {
+                    throw new RuntimeException("Failed to prepare stock restore.");
+                }
+                foreach ($order_items as $item) {
+                    $quantity = (int) $item['quantity'];
+                    $variant_id = (int) $item['shoe_variant_id'];
+                    $stmt_restore->bind_param("ii", $quantity, $variant_id);
+                    $stmt_restore->execute();
+                }
+                $stmt_restore->close();
+
+                $stmt_cancel = $conn->prepare(
+                    "UPDATE `customer_order`
+                     SET status_id = ?
+                     WHERE customer_order_id = ? AND user_id = ? AND status_id = ?"
+                );
+                if (!$stmt_cancel) {
+                    throw new RuntimeException("Failed to prepare order cancellation.");
+                }
+                $stmt_cancel->bind_param("iiii", $cancelled_status_id, $order_id, $user_id, $pending_status_id);
+                $stmt_cancel->execute();
+                if ($stmt_cancel->affected_rows !== 1) {
+                    throw new RuntimeException("Order status changed before cancellation.");
+                }
+                $stmt_cancel->close();
+
+                $conn->commit();
+                $message = "Order #" . $order_id . " has been cancelled and stock has been restored.";
+            } catch (Throwable $e) {
+                $conn->rollback();
+                $error_message = "Unable to cancel this order.";
+            }
         }
-        $stmt_update->close();
+    } else {
+        $fullname = account_title_case($_POST['fullname'] ?? '');
+        $phone    = trim($_POST['phone'] ?? '');
+        $address  = account_title_case($_POST['address'] ?? '');
+
+        $stmt_update = $conn->prepare("UPDATE `user` SET fullname = ?, phone = ?, address = ? WHERE user_id = ?");
+        if ($stmt_update) {
+            $stmt_update->bind_param("sssi", $fullname, $phone, $address, $user_id);
+            if ($stmt_update->execute()) {
+                $message = "Account details saved.";
+            } else {
+                $error_message = "Unable to save account details.";
+            }
+            $stmt_update->close();
+        } else {
+            $error_message = "Unable to save account details.";
+        }
     }
 }
 
@@ -46,7 +161,8 @@ $user = $stmt_user->get_result()->fetch_assoc();
 $stmt_user->close();
 
 $orders = [];
-$sql_orders = "SELECT co.customer_order_id, co.user_id, co.order_date_time, order_status.status AS status_label,
+$sql_orders = "SELECT co.customer_order_id, co.user_id, co.order_date_time, co.status_id,
+                      order_status.status AS status_label,
                       s.shoe_name, sv.image_path,
                       sv.shoe_price, sv.size_id, sv.color_id,
                       sz.size_cm, sz.size_us, sz.size_uk, sz.size_eu,
@@ -70,6 +186,7 @@ if ($stmt_orders) {
 
     while ($row = $res_orders->fetch_assoc()) {
         $oid = (int) $row['customer_order_id'];
+        $status_id = (int) $row['status_id'];
         $lineTotal = (float) $row['shoe_price'] * (int) $row['quantity'];
 
         if (!empty($row['size_uk'])) {
@@ -89,11 +206,19 @@ if ($stmt_orders) {
             : ('Color #' . (int) $row['color_id']);
 
         if (!isset($orders[$oid])) {
+            $is_cancelled = $cancelled_status_id !== null && $status_id === $cancelled_status_id;
+            $is_completed = $completed_status_id !== null && $status_id === $completed_status_id;
+            $is_pending = $pending_status_id !== null && $status_id === $pending_status_id;
+
             $orders[$oid] = [
                 'order_id'     => $oid,
                 'order_date'   => $row['order_date_time'],
                 'total_amount' => 0.0,
-                'status'       => $row['status_label'],
+                'status'       => $order_status_labels[$status_id] ?? $row['status_label'],
+                'status_id'    => $status_id,
+                'is_pending'   => $is_pending,
+                'is_completed' => $is_completed,
+                'is_cancelled' => $is_cancelled,
                 'items'        => []
             ];
         }
@@ -121,7 +246,7 @@ if ($stmt_orders) {
     <link rel="icon" type="image/png" href="images/logo.png"/>
     <link rel="stylesheet" href="customer/browse.css">
     <link rel="stylesheet" href="site-nav.css">
-    <link rel="stylesheet" href="customer/account.css">
+    <link rel="stylesheet" href="customer/account.css?v=2">
 </head>
 <body>
     <header>
@@ -154,7 +279,16 @@ if ($stmt_orders) {
                 </p>
             <?php endif; ?>
 
+            <?php if (!empty($error_message)): ?>
+                <p class="account-message account-error" role="alert">
+                    <?= htmlspecialchars($error_message, ENT_QUOTES, 'UTF-8') ?>
+                </p>
+            <?php endif; ?>
+
             <form method="POST" class="account-form">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="action" value="save_account">
+
                 <label for="fullname">Full Name</label>
                 <input id="fullname" type="text" name="fullname" value="<?= htmlspecialchars(account_title_case($user['fullname'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
 
@@ -196,7 +330,9 @@ if ($stmt_orders) {
                                     </span>
                                 </div>
                                 <div class="order-meta">
-                                    <span class="status-badge"><?= htmlspecialchars($order['status'], ENT_QUOTES, 'UTF-8') ?></span>
+                                    <span class="status-badge status-<?= htmlspecialchars((string) preg_replace('/[^a-z0-9_-]+/', '-', strtolower($order['status'])), ENT_QUOTES, 'UTF-8') ?>">
+                                        <?= htmlspecialchars($order['status'], ENT_QUOTES, 'UTF-8') ?>
+                                    </span>
                                     <strong>RM <?= number_format((float)$order['total_amount'], 2) ?></strong>
                                     <span class="chevron">▼</span>
                                 </div>
@@ -234,6 +370,17 @@ if ($stmt_orders) {
                                         <?php endforeach; ?>
                                     </tbody>
                                 </table>
+
+                                <?php if (!$order['is_cancelled'] && !$order['is_completed'] && $order['is_pending'] && $cancelled_status_id !== null): ?>
+                                    <div class="order-actions">
+                                        <form method="POST" onsubmit="return confirm('Are you sure you want to cancel Order #<?= (int) $order['order_id'] ?>?');">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
+                                            <input type="hidden" name="action" value="cancel_order">
+                                            <input type="hidden" name="order_id" value="<?= (int) $order['order_id'] ?>">
+                                            <button type="submit" class="cancel-order-button">Cancel Order</button>
+                                        </form>
+                                    </div>
+                                <?php endif; ?>
                             </div>
                         </details>
                     <?php endforeach; ?>

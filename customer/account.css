@@ -349,3 +349,55 @@ details[open] .chevron {
         display: none;
     }
 }
+
+.account-error {
+    background: #fdecec;
+    border-left: 4px solid #9b1c1c;
+    color: #9b1c1c;
+}
+
+.status-cancelled {
+    background: #fdecec;
+    color: #9b1c1c;
+}
+
+.status-completed {
+    background: #e8f5e9;
+    color: #1b5e20;
+}
+
+.order-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+}
+
+.cancel-order-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 42px;
+    box-sizing: border-box;
+    padding: 10px 16px;
+    border: 1px solid #000;
+    border-radius: 6px;
+    background: #000;
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.cancel-order-button:hover,
+.cancel-order-button:focus-visible {
+    border-color: #333;
+    background: #333;
+}
+
+.cancel-order-button:focus-visible {
+    outline: 3px solid rgba(128, 113, 102, 0.35);
+    outline-offset: 2px;
+}

@@ -174,7 +174,8 @@ INSERT INTO `status` (`status_id`, `status`) VALUES
 (2, 'Out of Stock'),
 (3, 'Discontinued'),
 (4, 'Pending'),
-(5, 'Completed');
+(5, 'Completed'),
+(6, 'Cancelled');
 
 ALTER TABLE `cart`
   ADD CONSTRAINT `cart_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`);
