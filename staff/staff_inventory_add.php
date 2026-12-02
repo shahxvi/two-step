@@ -198,20 +198,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 : (int)$colorId;
 
             $shoeStmt = $conn->prepare(
-                'INSERT INTO shoe (brand_id, shoe_name, gender_target_id, image_path)
-                 VALUES (?, ?, ?, ?)'
+                'INSERT INTO shoe (brand_id, shoe_name, gender_target_id)
+                 VALUES (?, ?, ?)'
             );
-            $shoeStmt->bind_param('isis', $brandId, $shoeName, $genderTargetId, $imagePath);
+            $shoeStmt->bind_param('isi', $brandId, $shoeName, $genderTargetId);
             $shoeStmt->execute();
             $shoeId = $conn->insert_id;
             $shoeStmt->close();
 
             $statusId = $quantity > 0 ? 1 : 2;
             $variantStmt = $conn->prepare(
-                'INSERT INTO shoe_variant (shoe_id, shoe_price, size_id, color_id, quantity, status_id)
-                 VALUES (?, ?, ?, ?, ?, ?)'
+                'INSERT INTO shoe_variant (shoe_id, shoe_price, size_id, color_id, quantity, status_id, image_path)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)'
             );
-            $variantStmt->bind_param('idiiii', $shoeId, $price, $sizeId, $colorId, $quantity, $statusId);
+            $variantStmt->bind_param('idiiiis', $shoeId, $price, $sizeId, $colorId, $quantity, $statusId, $imagePath);
             $variantStmt->execute();
             $variantStmt->close();
 
@@ -341,7 +341,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <label for="quantity">Initial Quantity</label>
                 <input id="quantity" type="number" name="quantity" min="0" value="<?= e($form['quantity']) ?>" required>
 
-                <label for="image">Shoe Image (optional)</label>
+                <label for="image">Variant Image (optional)</label>
                 <input id="image" type="file" name="image" accept="image/jpeg,image/png,image/gif,image/webp">
 
                 <div class="form-actions">

@@ -112,6 +112,10 @@ catalog, carts, or orders from the legacy dump.
 If upgrading an existing database, back it up and run
 [`migrations/20261202_drop_status_description.sql`](./migrations/20261202_drop_status_description.sql)
 once before deploying the updated application.
+Also run [`migrations/20261202_variant_image_path.sql`](./migrations/20261202_variant_image_path.sql)
+once before deploying this version. It copies each shoe's current image to its variants,
+then removes `shoe.image_path`; use Inventory > Manage to upload distinct color/size
+images where needed.
 
 ## Install the application
 

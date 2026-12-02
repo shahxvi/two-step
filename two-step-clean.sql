@@ -80,7 +80,6 @@ CREATE TABLE `shoe` (
   `shoe_name` varchar(255) NOT NULL,
   `description` varchar(255) NOT NULL DEFAULT '',
   `gender_target_id` bigint(20) NOT NULL,
-  `image_path` varchar(255) NOT NULL DEFAULT 'images/logo.png',
   PRIMARY KEY (`shoe_id`),
   KEY `shoe_brand_id_foreign` (`brand_id`),
   KEY `shoe_gender_target_id_foreign` (`gender_target_id`)
@@ -94,6 +93,7 @@ CREATE TABLE `shoe_variant` (
   `color_id` bigint(20) NOT NULL,
   `quantity` int(11) NOT NULL DEFAULT 0,
   `status_id` bigint(20) NOT NULL,
+  `image_path` varchar(255) NOT NULL DEFAULT 'images/logo.png',
   PRIMARY KEY (`shoe_variant_id`),
   UNIQUE KEY `shoe_variant_shoe_size_color_unique` (`shoe_id`,`size_id`,`color_id`),
   KEY `shoe_variant_shoe_id_foreign` (`shoe_id`),

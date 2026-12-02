@@ -30,14 +30,14 @@ $staffName = $staff['staff_name'];
 $topSellerSql = "SELECT
                      b.brand_name,
                      s.shoe_name,
-                     s.image_path,
+                     MIN(sv.image_path) AS image_path,
                      SUM(od.quantity) AS units_sold
                  FROM order_details od
                  JOIN customer_order co ON od.customer_order_id = co.customer_order_id
                  JOIN shoe_variant sv ON od.shoe_variant_id = sv.shoe_variant_id
                  JOIN shoe s ON sv.shoe_id = s.shoe_id
                  JOIN brand b ON s.brand_id = b.brand_id
-                 GROUP BY s.shoe_id, b.brand_id, b.brand_name, s.shoe_name, s.image_path
+                 GROUP BY s.shoe_id, b.brand_id, b.brand_name, s.shoe_name
                  ORDER BY units_sold DESC, s.shoe_name ASC, b.brand_name ASC
                  LIMIT 1";
 $topSellerResult = $conn->query($topSellerSql);

@@ -194,22 +194,21 @@ CREATE TABLE `shoe` (
   `brand_id` bigint NOT NULL,
   `shoe_name` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
   `description` varchar(255) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
-  `gender_target_id` bigint NOT NULL,
-  `image_path` varchar(255) COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'images/logo.png'
+  `gender_target_id` bigint NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `shoe`
 --
 
-INSERT INTO `shoe` (`shoe_id`, `brand_id`, `shoe_name`, `description`, `gender_target_id`, `image_path`) VALUES
-(1, 4, '530', 'New Balance 530', 3, 'images/silver_plate.png'),
-(2, 2, 'Cream Cookie', 'Daily walk classic', 3, 'images/dream_cookie.png'),
-(3, 3, 'Gazelle', 'Adidas Gazelle', 3, 'images/red_velvet.png'),
-(4, 1, 'Speedcat OG', 'Puma Speedcat OG', 1, 'images/white_cat.png'),
-(7, 1, 'Speedcat Ballet', 'Puma Speedcat Ballet', 1, 'images/blackpink_ballerina.png'),
-(8, 2, 'Star White', 'High tall stars', 1, 'images/star_white.png'),
-(9, 1, 'Dots Creamy', 'Pokadot Ballerina', 1, 'images/dots_creamy.png');
+INSERT INTO `shoe` (`shoe_id`, `brand_id`, `shoe_name`, `description`, `gender_target_id`) VALUES
+(1, 4, '530', 'New Balance 530', 3),
+(2, 2, 'Cream Cookie', 'Daily walk classic', 3),
+(3, 3, 'Gazelle', 'Adidas Gazelle', 3),
+(4, 1, 'Speedcat OG', 'Puma Speedcat OG', 1),
+(7, 1, 'Speedcat Ballet', 'Puma Speedcat Ballet', 1),
+(8, 2, 'Star White', 'High tall stars', 1),
+(9, 1, 'Dots Creamy', 'Pokadot Ballerina', 1);
 
 -- --------------------------------------------------------
 
@@ -224,7 +223,8 @@ CREATE TABLE `shoe_variant` (
   `size_id` bigint NOT NULL,
   `color_id` bigint NOT NULL,
   `quantity` int NOT NULL DEFAULT '0',
-  `status_id` bigint NOT NULL
+  `status_id` bigint NOT NULL,
+  `image_path` varchar(255) COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'images/logo.png'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -428,6 +428,19 @@ INSERT INTO `shoe_variant` (`shoe_variant_id`, `shoe_id`, `shoe_price`, `size_id
 (222, 9, 715.00, 4, 5, 1, 1),
 (223, 9, 715.00, 4, 6, 1, 1),
 (224, 9, 715.00, 4, 7, 1, 1);
+
+-- Preserve the existing catalog images as the initial image for every variant.
+UPDATE `shoe_variant`
+SET `image_path` = CASE `shoe_id`
+  WHEN 1 THEN 'images/silver_plate.png'
+  WHEN 2 THEN 'images/dream_cookie.png'
+  WHEN 3 THEN 'images/red_velvet.png'
+  WHEN 4 THEN 'images/white_cat.png'
+  WHEN 7 THEN 'images/blackpink_ballerina.png'
+  WHEN 8 THEN 'images/star_white.png'
+  WHEN 9 THEN 'images/dots_creamy.png'
+  ELSE 'images/logo.png'
+END;
 
 -- --------------------------------------------------------
 

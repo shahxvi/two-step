@@ -135,7 +135,7 @@ while ($result && $row = $result->fetch_assoc()) {
 
                             <div class="order-content">
             <?php
-            $stmt = $conn->prepare("SELECT od.shoe_variant_id, s.shoe_name, s.image_path,
+            $stmt = $conn->prepare("SELECT od.shoe_variant_id, s.shoe_name, sv.image_path,
                                            b.brand_name, sv.shoe_price, sz.size_uk,
                                            cl.color_name, od.quantity
                                     FROM order_details od

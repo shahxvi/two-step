@@ -11,7 +11,7 @@ function e($text) {
 
 $shoeVariantId = (int)($_POST['shoe_variant_id'] ?? $_GET['shoe_variant_id'] ?? 0);
 $message = '';
- $savedImagePath = null;
+$savedImagePath = null;
 
 if ($shoeVariantId < 1) {
     header("Location: /two-step/staff/staff_inventory.php");
@@ -25,76 +25,78 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $conn->begin_transaction();
         $transactionStarted = true;
 
-        $imagePath = null;
-        $oldImagePath = null;
-
-        $oldStmt = $conn->prepare("SELECT image_path FROM shoe WHERE shoe_id = ?");
-        $oldStmt->bind_param("i", $_POST['shoe_id']);
+        $oldStmt = $conn->prepare(
+            "SELECT image_path
+             FROM shoe_variant
+             WHERE shoe_variant_id = ? AND shoe_id = ?"
+        );
+        $oldStmt->bind_param("ii", $shoeVariantId, $_POST['shoe_id']);
         $oldStmt->execute();
         $oldResult = $oldStmt->get_result()->fetch_assoc();
-        if ($oldResult) {
-            $oldImagePath = $oldResult['image_path'];
+        $oldStmt->close();
+        if (!$oldResult) {
+            throw new RuntimeException('The selected shoe variant could not be found.');
         }
+        $oldImagePath = $oldResult['image_path'];
+        $imagePath = $oldImagePath;
 
         if (isset($_FILES['image']) && $_FILES['image']['error'] !== UPLOAD_ERR_NO_FILE) {
             $imagePath = upload_shoe_image($_FILES['image']);
             $savedImagePath = __DIR__ . '/../' . $imagePath;
         }
 
-        if ($imagePath === null) {
-            $shoeStmt = $conn->prepare(
-                "UPDATE shoe
-                SET brand_id = ?, shoe_name = ?, gender_target_id = ?
-                 WHERE shoe_id = ?"
-            );
-            $shoeStmt->bind_param(
-                "isii",
-                $_POST['brand_id'],
-                $_POST['shoe_name'],
-                $_POST['gender_target_id'],
-                $_POST['shoe_id']
-            );
-        } else {
-            $shoeStmt = $conn->prepare(
-                "UPDATE shoe
-                SET brand_id = ?, shoe_name = ?, gender_target_id = ?, image_path = ?
-                 WHERE shoe_id = ?"
-            );
-            $shoeStmt->bind_param(
-                "isisi",
-                $_POST['brand_id'],
-                $_POST['shoe_name'],
-                $_POST['gender_target_id'],
-                $imagePath,
-                $_POST['shoe_id']
-            );
-        }
+        $shoeStmt = $conn->prepare(
+            "UPDATE shoe
+             SET brand_id = ?, shoe_name = ?, gender_target_id = ?
+             WHERE shoe_id = ?"
+        );
+        $shoeStmt->bind_param(
+            "isii",
+            $_POST['brand_id'],
+            $_POST['shoe_name'],
+            $_POST['gender_target_id'],
+            $_POST['shoe_id']
+        );
         $shoeStmt->execute();
 
         $variantStmt = $conn->prepare(
             "UPDATE shoe_variant
-             SET shoe_price = ?, size_id = ?, color_id = ?, quantity = ?, status_id = ?
-             WHERE shoe_variant_id = ?"
+             SET shoe_price = ?, size_id = ?, color_id = ?, quantity = ?, status_id = ?, image_path = ?
+             WHERE shoe_variant_id = ? AND shoe_id = ?"
         );
         $variantStmt->bind_param(
-            "diiiii",
+            "diiiisii",
             $_POST['shoe_price'],
             $_POST['size_id'],
             $_POST['color_id'],
             $_POST['quantity'],
             $_POST['status_id'],
-            $shoeVariantId
+            $imagePath,
+            $shoeVariantId,
+            $_POST['shoe_id']
         );
         $variantStmt->execute();
 
-        $conn->commit();
-
+        $deleteOldImage = false;
         if (
-            $imagePath !== null &&
+            $imagePath !== $oldImagePath &&
             $oldImagePath !== null &&
             $oldImagePath !== 'images/logo.png' &&
             str_starts_with($oldImagePath, 'images/')
         ) {
+            $referenceStmt = $conn->prepare(
+                'SELECT COUNT(*) AS image_references FROM shoe_variant WHERE image_path = ?'
+            );
+            $referenceStmt->bind_param('s', $oldImagePath);
+            $referenceStmt->execute();
+            $referenceCount = (int)$referenceStmt->get_result()->fetch_assoc()['image_references'];
+            $referenceStmt->close();
+            $deleteOldImage = $referenceCount === 0;
+        }
+
+        $conn->commit();
+
+        if ($deleteOldImage) {
             $oldTarget = __DIR__ . '/../' . $oldImagePath;
             if (is_file($oldTarget)) {
                 unlink($oldTarget);
@@ -130,10 +132,10 @@ $sql = "SELECT
             sv.quantity,
             sv.status_id,
             sv.shoe_price,
+            sv.image_path,
             s.brand_id,
             s.shoe_name,
-            s.gender_target_id,
-            s.image_path
+            s.gender_target_id
         FROM shoe_variant AS sv
         JOIN shoe AS s ON s.shoe_id = sv.shoe_id
         WHERE sv.shoe_variant_id = ?";
@@ -266,7 +268,7 @@ $statuses = array_values(array_filter(
                     <?php endforeach; ?>
                 </select>
 
-                <label for="image">Replace Image</label>
+                <label for="image">Replace Variant Image</label>
                 <input id="image" type="file" name="image" accept="image/jpeg,image/png,image/gif,image/webp">
                 <?php if (!empty($shoe['image_path'])): ?>
                     <img class="current-shoe-image" src="<?= e($shoe['image_path']) ?>" alt="<?= e($shoe['shoe_name']) ?>">

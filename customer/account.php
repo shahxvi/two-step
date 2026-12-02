@@ -47,7 +47,7 @@ $stmt_user->close();
 
 $orders = [];
 $sql_orders = "SELECT co.customer_order_id, co.user_id, co.order_date_time, order_status.status AS status_label,
-                      s.shoe_name, s.image_path,
+                      s.shoe_name, sv.image_path,
                       sv.shoe_price, sv.size_id, sv.color_id,
                       sz.size_cm, sz.size_us, sz.size_uk, sz.size_eu,
                       cl.color_name,

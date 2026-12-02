@@ -9,7 +9,7 @@ $shoe_sql = "SELECT
                 s.shoe_id,
                 b.brand_name,
                 s.shoe_name,
-                s.image_path,
+                sv.image_path,
                 sv.shoe_price,
                 sz.size_uk,
                 c.color_name,

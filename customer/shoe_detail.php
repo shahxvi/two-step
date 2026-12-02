@@ -23,6 +23,7 @@ $sql_variants = "SELECT
                     sv.shoe_price,
                     sv.quantity,
                     sv.status_id,
+                    sv.image_path,
                     sz.size_id,
                     sz.size_uk,
                     c.color_id,
@@ -76,8 +77,9 @@ $stmt_var->close();
         <div class="shoe-detail-layout">
             <section class="shoe-overview" aria-labelledby="shoe-name">
                 <img
+                    id="shoeDetailImage"
                     class="shoe-detail-image"
-                    src="<?= htmlspecialchars($shoe['image_path'], ENT_QUOTES, 'UTF-8') ?>"
+                    src="<?= htmlspecialchars($variants[0]['image_path'] ?? 'images/logo.png', ENT_QUOTES, 'UTF-8') ?>"
                     alt="<?= htmlspecialchars($shoe['shoe_name'], ENT_QUOTES, 'UTF-8') ?>"
                 >
                 <h1 id="shoe-name"><?= htmlspecialchars($shoe['shoe_name'], ENT_QUOTES, 'UTF-8') ?></h1>
@@ -136,12 +138,24 @@ $stmt_var->close();
         const variantPrice = document.getElementById('variantPrice');
         const variantAvailability = document.getElementById('variantAvailability');
         const addToCartButton = document.getElementById('addToCartButton');
+        const shoeDetailImage = document.getElementById('shoeDetailImage');
+        const shoeName = <?= json_encode(
+            $shoe['shoe_name'],
+            JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
+        ) ?>;
 
         function updateVariantSelection() {
             const selectedVariant = variants.find(variant =>
                 String(variant.size_id) === sizeSelect.value &&
                 String(variant.color_id) === colorSelect.value
             );
+            const selectedColorVariant = selectedVariant || variants.find(variant =>
+                String(variant.color_id) === colorSelect.value
+            );
+            if (selectedColorVariant) {
+                shoeDetailImage.src = selectedColorVariant.image_path;
+                shoeDetailImage.alt = `${shoeName} - ${selectedColorVariant.color_name}`;
+            }
 
             variantId.value = selectedVariant ? selectedVariant.shoe_variant_id : '';
             addToCartButton.disabled = !selectedVariant ||

@@ -2,11 +2,18 @@
 require_once __DIR__ . '/../config/db.php';
 
 $sql = "
-    SELECT s.shoe_id, s.shoe_name, s.description, MIN(sv.shoe_price) AS starting_price, s.image_path, b.brand_name
+    SELECT s.shoe_id, s.shoe_name, s.description, MIN(sv.shoe_price) AS starting_price,
+           preview_variant.image_path, b.brand_name
     FROM shoe AS s
     JOIN brand AS b ON b.brand_id = s.brand_id
     LEFT JOIN shoe_variant AS sv ON sv.shoe_id = s.shoe_id
-    GROUP BY s.shoe_id, s.shoe_name, s.description, s.image_path, b.brand_name
+    LEFT JOIN shoe_variant AS preview_variant
+      ON preview_variant.shoe_variant_id = (
+          SELECT MIN(sv_image.shoe_variant_id)
+          FROM shoe_variant AS sv_image
+          WHERE sv_image.shoe_id = s.shoe_id
+      )
+    GROUP BY s.shoe_id, s.shoe_name, s.description, preview_variant.image_path, b.brand_name
     ORDER BY s.shoe_id
 ";
 $result = $conn->query($sql);
@@ -96,7 +103,7 @@ while ($variant = $variantsResult->fetch_assoc()) {
                 >
                     <img
                         class="shoe-card-image"
-                        src="<?= htmlspecialchars($shoe['image_path'], ENT_QUOTES, 'UTF-8') ?>"
+                        src="<?= htmlspecialchars($shoe['image_path'] ?? 'images/logo.png', ENT_QUOTES, 'UTF-8') ?>"
                         alt="<?= htmlspecialchars($shoe['shoe_name'], ENT_QUOTES, 'UTF-8') ?>"
                     >
                     <h3 class="shoe-card-brand"><?= htmlspecialchars($shoe['brand_name'], ENT_QUOTES, 'UTF-8') ?></h3>
