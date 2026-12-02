@@ -299,7 +299,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <?php endforeach; ?>
                 </select>
 
-                <label for="size_id">First Size (UK)</label>
+                <label for="size_id">Size (UK)</label>
                 <select id="size_id" name="size_id" required data-new-fields="new-size-fields">
                     <option value="">Select size</option>
                     <?php foreach ($sizes as $size): ?>
@@ -320,7 +320,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <input id="new_size_eu" type="number" name="new_size_eu" min="1" step="1" value="<?= e($form['new_size_eu']) ?>" data-required-when-new>
                 </div>
 
-                <label for="color_id">First Color</label>
+                <label for="color_id">Color</label>
                 <select id="color_id" name="color_id" required data-new-fields="new-color-fields">
                     <option value="">Select color</option>
                     <?php foreach ($colors as $color): ?>

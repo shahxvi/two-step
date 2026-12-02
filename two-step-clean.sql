@@ -1,6 +1,6 @@
 -- Clean first-time deployment schema for the two-step application.
--- Run against an empty database. Reference data is retained; demo users,
--- shoes, variants, carts, and orders are intentionally not included.
+-- Run against an empty database. Reference data and the bootstrap administrator
+-- are included; shoes, variants, carts, and orders are intentionally omitted.
 
 -- CREATE DATABASE IF NOT EXISTS `two_step`
 --   DEFAULT CHARACTER SET utf8mb4
@@ -134,9 +134,7 @@ CREATE TABLE `user` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 INSERT INTO `user` (`user_id`, `username`, `password`, `fullname`, `nric`, `address`, `phone`, `join_date`, `leave_date`, `role_id`) VALUES
-(1, 'shah', '$2y$10$7Q0Z5g6J8F9G1H2I3J4K5L6M7N8O9P0Q1R2S3T4U5V6W7X8Y9Z0A', 'Admin User', NULL, NULL, NULL, '2026-01-01 00:00:00', NULL, 1),
-(2, 'mar', '$2y$10$7Q0Z5g6J8F9G1H2I3J4K5L6M7N8O9P0Q1R2S3T4U5V6W7X8Y9Z0A', 'Staff User', NULL, NULL, NULL, '2026-01-01 00:00:00', NULL, 2),
-(3, 'mad', '$2y$10$7Q0Z5g6J8F9G1H2I3J4K5L6M7N8O9P0Q1R2S3T4U5V6W7X8Y9Z0A', 'Customer User', NULL, NULL, NULL, '2026-01-01 00:00:00', NULL, 3);
+(1, 'admin', '$2y$12$vZ4G6Wh9xxzBCwchZDg03uYMCoYJHPoRpY0.BMkSl6.aHwrpKwO8C', NULL, NULL, NULL, NULL, '2026-01-01 00:00:00', NULL, 1);
 
 INSERT INTO `color` (`color_id`, `color_name`) VALUES
 (1, 'Black'),
@@ -172,12 +170,12 @@ INSERT INTO `size` (`size_id`, `size_cm`, `size_us`, `size_uk`, `size_eu`) VALUE
 (7, 29, 12, 10, 43),
 (8, 30, 13, 11, 44);
 
-INSERT INTO `status` (`status_id`, `status`) VALUES
-(1, 'In Stock'),
-(2, 'Out of Stock'),
-(3, 'Discontinued'),
-(4, 'Pending'),
-(5, 'Completed');
+INSERT INTO `status` (`status_id`, `status`, `status_description`) VALUES
+(1, 'In Stock', ''),
+(2, 'Out of Stock', ''),
+(3, 'Discontinued', ''),
+(4, 'Pending', ''),
+(5, 'Completed', '');
 
 ALTER TABLE `cart`
   ADD CONSTRAINT `cart_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`);

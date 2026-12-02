@@ -61,6 +61,16 @@ body {
     background: white;
 }
 
+.account-notice-success {
+    border-left: 4px solid #2e7d32;
+    color: #315b32;
+}
+
+.account-notice-error {
+    border-left: 4px solid #c0392b;
+    color: #8e2b20;
+}
+
 .account-form {
     display: grid;
     grid-template-columns: 180px minmax(0, 1fr);
@@ -72,10 +82,23 @@ body {
     font-weight: 600;
 }
 
-.account-form input {
+.account-form input,
+.account-form textarea {
     box-sizing: border-box;
     width: 100%;
     padding: 9px;
+    font: inherit;
+}
+
+.account-form textarea {
+    resize: vertical;
+}
+
+.password-help {
+    grid-column: 2;
+    margin: -4px 0 0;
+    color: #6e665f;
+    font-size: 13px;
 }
 
 .account-form-actions {
@@ -219,6 +242,10 @@ body {
     }
 
     .account-form-actions {
+        grid-column: 1;
+    }
+
+    .password-help {
         grid-column: 1;
     }
 
