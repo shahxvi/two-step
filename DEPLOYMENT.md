@@ -27,6 +27,48 @@ Copy the archive to the server, for example:
 scp /tmp/two-step-linux-YYYYMMDD-HHMMSS.zip user@your-server:/tmp/
 ```
 
+## Deploy on Fedora or Red Hat-compatible Linux
+
+Copy both the ZIP and the standalone deployment script to the server:
+
+```bash
+scp /tmp/two-step-linux-YYYYMMDD-HHMMSS.zip scripts/deploy-redhat.sh user@your-server:/tmp/
+```
+
+Then run the script as root on the server:
+
+```bash
+chmod +x /tmp/deploy-redhat.sh
+sudo /tmp/deploy-redhat.sh /tmp/two-step-linux-YYYYMMDD-HHMMSS.zip
+```
+
+It installs Apache, PHP with MySQL and multibyte-string support, MariaDB, and
+`unzip`; deploys the application to `/var/www/html/two-step`; enables Apache
+and MariaDB; and configures SELinux so Apache can write image uploads when
+SELinux is enabled. It does not create the application database or credentials
+and does not change firewall rules.
+
+Create the database and application user using the SQL in [Create the database](#create-the-database)
+below, then configure the database environment variables in
+`/etc/httpd/conf.d/two-step-db.conf`:
+
+```apache
+SetEnv TWO_STEP_DB_HOST localhost
+SetEnv TWO_STEP_DB_USER two_step_app
+SetEnv TWO_STEP_DB_PASSWORD "your-strong-password"
+SetEnv TWO_STEP_DB_NAME two_step
+```
+
+Protect the credentials file and restart Apache:
+
+```bash
+sudo chown root:root /etc/httpd/conf.d/two-step-db.conf
+sudo chmod 600 /etc/httpd/conf.d/two-step-db.conf
+sudo systemctl restart httpd
+```
+
+Open HTTP/HTTPS in the server firewall as needed, and use HTTPS for production.
+
 ## Install prerequisites
 
 These example commands target Debian/Ubuntu with Apache and MariaDB:
