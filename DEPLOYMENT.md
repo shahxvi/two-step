@@ -67,6 +67,10 @@ mariadb -u two_step_app -p two_step < /path/to/two-step-clean.sql
 The SQL file creates the tables and reference data. It does not import the
 catalog, carts, or orders from the legacy dump.
 
+If upgrading an existing database, back it up and run
+[`migrations/20261202_drop_status_description.sql`](./migrations/20261202_drop_status_description.sql)
+once before deploying the updated application.
+
 ## Install the application
 
 For an Apache setup whose document root is `/var/www/html`:

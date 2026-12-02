@@ -461,20 +461,19 @@ INSERT INTO `size` (`size_id`, `size_cm`, `size_us`, `size_uk`, `size_eu`) VALUE
 
 CREATE TABLE `status` (
   `status_id` bigint NOT NULL,
-  `status` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
-  `status_description` text COLLATE utf8mb4_general_ci NOT NULL
+  `status` varchar(255) COLLATE utf8mb4_general_ci NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `status`
 --
 
-INSERT INTO `status` (`status_id`, `status`, `status_description`) VALUES
-(1, 'In Stock', 'Shoe ready to buy.'),
-(2, 'Out of Stock', 'This stock size/color is finished.'),
-(3, 'Discontinued', 'This shoe no longer sold.'),
-(4, 'Pending', 'Order received and awaiting completion.'),
-(5, 'Completed', 'Order has been completed.');
+INSERT INTO `status` (`status_id`, `status`) VALUES
+(1, 'In Stock'),
+(2, 'Out of Stock'),
+(3, 'Discontinued'),
+(4, 'Pending'),
+(5, 'Completed');
 
 -- --------------------------------------------------------
 

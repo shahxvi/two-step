@@ -114,7 +114,6 @@ CREATE TABLE `size` (
 CREATE TABLE `status` (
   `status_id` bigint(20) NOT NULL AUTO_INCREMENT,
   `status` varchar(255) NOT NULL,
-  `status_description` text NOT NULL,
   PRIMARY KEY (`status_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -170,12 +169,12 @@ INSERT INTO `size` (`size_id`, `size_cm`, `size_us`, `size_uk`, `size_eu`) VALUE
 (7, 29, 12, 10, 43),
 (8, 30, 13, 11, 44);
 
-INSERT INTO `status` (`status_id`, `status`, `status_description`) VALUES
-(1, 'In Stock', ''),
-(2, 'Out of Stock', ''),
-(3, 'Discontinued', ''),
-(4, 'Pending', ''),
-(5, 'Completed', '');
+INSERT INTO `status` (`status_id`, `status`) VALUES
+(1, 'In Stock'),
+(2, 'Out of Stock'),
+(3, 'Discontinued'),
+(4, 'Pending'),
+(5, 'Completed');
 
 ALTER TABLE `cart`
   ADD CONSTRAINT `cart_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`);
