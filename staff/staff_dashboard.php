@@ -45,6 +45,26 @@ if (!$topSellerResult) {
     die('Could not load top-selling shoe: ' . e($conn->error));
 }
 $topSeller = $topSellerResult->fetch_assoc();
+
+$leastSellerSql = "SELECT
+                       b.brand_name,
+                       s.shoe_name,
+                       MIN(sv.image_path) AS image_path,
+                       SUM(od.quantity) AS units_sold
+                   FROM order_details od
+                   JOIN customer_order co ON od.customer_order_id = co.customer_order_id
+                   JOIN shoe_variant sv ON od.shoe_variant_id = sv.shoe_variant_id
+                   JOIN shoe s ON sv.shoe_id = s.shoe_id
+                   JOIN brand b ON s.brand_id = b.brand_id
+                   GROUP BY s.shoe_id, b.brand_id, b.brand_name, s.shoe_name
+                   ORDER BY units_sold ASC, s.shoe_name ASC, b.brand_name ASC
+                   LIMIT 1";
+$leastSellerResult = $conn->query($leastSellerSql);
+if (!$leastSellerResult) {
+    die('Could not load least-selling shoe: ' . e($conn->error));
+}
+$leastSeller = $leastSellerResult->fetch_assoc();
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -98,6 +118,36 @@ $topSeller = $topSellerResult->fetch_assoc();
                         <p class="units-sold">
                             <strong><?= number_format((int)$topSeller['units_sold']) ?></strong>
                             <?= (int)$topSeller['units_sold'] === 1 ? 'unit' : 'units' ?> ordered
+                        </p>
+                    </div>
+                </div>
+            <?php else: ?>
+                <p class="no-sales">No shoe sales have been recorded yet.</p>
+            <?php endif; ?>
+        </section>
+
+        <section class="top-seller-card" aria-labelledby="least-seller-title">
+            <div class="top-seller-heading">
+                <div>
+                    <p class="eyebrow">Store performance</p>
+                    <h2 id="least-seller-title">Lowest-Selling Shoe</h2>
+                </div>
+                <span class="sales-caption">Ranked by units ordered</span>
+            </div>
+
+            <?php if ($leastSeller): ?>
+                <div class="top-seller-content">
+                    <img
+                        class="top-seller-image"
+                        src="<?= e($leastSeller['image_path']) ?>"
+                        alt="<?= e($leastSeller['shoe_name']) ?>"
+                    >
+                    <div class="top-seller-details">
+                        <p class="top-seller-brand"><?= e($leastSeller['brand_name']) ?></p>
+                        <h3><?= e($leastSeller['shoe_name']) ?></h3>
+                        <p class="units-sold">
+                            <strong><?= number_format((int)$leastSeller['units_sold']) ?></strong>
+                            <?= (int)$leastSeller['units_sold'] === 1 ? 'unit' : 'units' ?> ordered
                         </p>
                     </div>
                 </div>

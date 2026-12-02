@@ -181,3 +181,10 @@ main {
     }
 }
 
+main {
+    grid-template-columns: 1fr 1fr;
+}
+
+.welcome-panel {
+    grid-column: 1 / -1;
+}
