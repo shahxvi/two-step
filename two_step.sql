@@ -1,10 +1,10 @@
 -- phpMyAdmin SQL Dump
--- version 5.2.3
+-- version 5.2.3-2.fc44
 -- https://www.phpmyadmin.net/
 --
--- Host: 127.0.0.1
--- Generation Time: Nov 29, 2026 at 05:55 PM
--- Server version: 10.11.16-MariaDB
+-- Host: localhost
+-- Generation Time: Dec 02, 2026 at 04:00 AM
+-- Server version: 8.4.10
 -- PHP Version: 8.5.12
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
@@ -18,7 +18,7 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Database: `two-step`
+-- Database: `two_step`
 --
 
 -- --------------------------------------------------------
@@ -28,9 +28,9 @@ SET time_zone = "+00:00";
 --
 
 CREATE TABLE `brand` (
-  `brand_id` bigint(20) NOT NULL,
-  `brand_name` varchar(255) NOT NULL,
-  `brand_country` bigint(20) NOT NULL
+  `brand_id` bigint NOT NULL,
+  `brand_name` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+  `brand_country` bigint NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -50,12 +50,19 @@ INSERT INTO `brand` (`brand_id`, `brand_name`, `brand_country`) VALUES
 --
 
 CREATE TABLE `cart` (
-  `cart_id` bigint(20) NOT NULL,
-  `shoe_id` bigint(20) NOT NULL,
-  `shoe_variant_id` int(11) NOT NULL,
-  `user_id` bigint(20) NOT NULL,
-  `quantity` int(11) NOT NULL DEFAULT 1
+  `cart_id` bigint NOT NULL,
+  `shoe_id` bigint NOT NULL,
+  `shoe_variant_id` int NOT NULL,
+  `user_id` bigint NOT NULL,
+  `quantity` int NOT NULL DEFAULT '1'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `cart`
+--
+
+INSERT INTO `cart` (`cart_id`, `shoe_id`, `shoe_variant_id`, `user_id`, `quantity`) VALUES
+(25, 1, 2, 3, 1);
 
 -- --------------------------------------------------------
 
@@ -64,9 +71,9 @@ CREATE TABLE `cart` (
 --
 
 CREATE TABLE `cart_items` (
-  `cart_items_id` bigint(20) NOT NULL,
-  `cart_id` bigint(20) NOT NULL,
-  `shoe_variant_id` bigint(20) NOT NULL
+  `cart_items_id` bigint NOT NULL,
+  `cart_id` bigint NOT NULL,
+  `shoe_variant_id` bigint NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -76,9 +83,9 @@ CREATE TABLE `cart_items` (
 --
 
 CREATE TABLE `category` (
-  `category_id` bigint(20) NOT NULL,
-  `category_name` varchar(255) NOT NULL,
-  `category_description` text DEFAULT NULL
+  `category_id` bigint NOT NULL,
+  `category_name` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+  `category_description` text COLLATE utf8mb4_general_ci
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -98,8 +105,8 @@ INSERT INTO `category` (`category_id`, `category_name`, `category_description`) 
 --
 
 CREATE TABLE `color` (
-  `color_id` bigint(20) NOT NULL,
-  `color_name` varchar(255) NOT NULL
+  `color_id` bigint NOT NULL,
+  `color_name` varchar(255) COLLATE utf8mb4_general_ci NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -122,9 +129,9 @@ INSERT INTO `color` (`color_id`, `color_name`) VALUES
 --
 
 CREATE TABLE `customer_order` (
-  `customer_order_id` bigint(20) NOT NULL,
-  `user_id` bigint(20) NOT NULL,
-  `status_id` bigint(20) NOT NULL,
+  `customer_order_id` bigint NOT NULL,
+  `user_id` bigint NOT NULL,
+  `status_id` bigint NOT NULL,
   `order_date_time` datetime NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -143,8 +150,8 @@ INSERT INTO `customer_order` (`customer_order_id`, `user_id`, `status_id`, `orde
 --
 
 CREATE TABLE `gender_target` (
-  `gender_target_id` bigint(20) NOT NULL,
-  `gender` varchar(255) NOT NULL
+  `gender_target_id` bigint NOT NULL,
+  `gender` varchar(255) COLLATE utf8mb4_general_ci NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -163,10 +170,10 @@ INSERT INTO `gender_target` (`gender_target_id`, `gender`) VALUES
 --
 
 CREATE TABLE `order_details` (
-  `order_details_id` bigint(20) NOT NULL,
-  `customer_order_id` bigint(20) NOT NULL,
-  `shoe_variant_id` bigint(20) NOT NULL,
-  `quantity` bigint(20) NOT NULL
+  `order_details_id` bigint NOT NULL,
+  `customer_order_id` bigint NOT NULL,
+  `shoe_variant_id` bigint NOT NULL,
+  `quantity` bigint NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -183,8 +190,8 @@ INSERT INTO `order_details` (`order_details_id`, `customer_order_id`, `shoe_vari
 --
 
 CREATE TABLE `role` (
-  `role_id` bigint(20) NOT NULL,
-  `role_name` varchar(255) NOT NULL
+  `role_id` bigint NOT NULL,
+  `role_name` varchar(255) COLLATE utf8mb4_general_ci NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -203,13 +210,13 @@ INSERT INTO `role` (`role_id`, `role_name`) VALUES
 --
 
 CREATE TABLE `shoe` (
-  `shoe_id` bigint(20) NOT NULL,
-  `brand_id` bigint(20) NOT NULL,
-  `category_id` bigint(20) NOT NULL,
-  `shoe_name` varchar(255) NOT NULL,
-  `description` varchar(255) NOT NULL DEFAULT '',
-  `gender_target_id` bigint(20) NOT NULL,
-  `image_path` varchar(255) NOT NULL DEFAULT 'images/logo.png'
+  `shoe_id` bigint NOT NULL,
+  `brand_id` bigint NOT NULL,
+  `category_id` bigint NOT NULL,
+  `shoe_name` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+  `description` varchar(255) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
+  `gender_target_id` bigint NOT NULL,
+  `image_path` varchar(255) COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'images/logo.png'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -232,13 +239,13 @@ INSERT INTO `shoe` (`shoe_id`, `brand_id`, `category_id`, `shoe_name`, `descript
 --
 
 CREATE TABLE `shoe_variant` (
-  `shoe_variant_id` bigint(20) NOT NULL,
-  `shoe_id` bigint(20) NOT NULL,
-  `shoe_price` decimal(10,2) NOT NULL DEFAULT 0.00,
-  `size_id` bigint(20) NOT NULL,
-  `color_id` bigint(20) NOT NULL,
-  `quantity` int(11) NOT NULL DEFAULT 0,
-  `status_id` bigint(20) NOT NULL
+  `shoe_variant_id` bigint NOT NULL,
+  `shoe_id` bigint NOT NULL,
+  `shoe_price` decimal(10,2) NOT NULL DEFAULT '0.00',
+  `size_id` bigint NOT NULL,
+  `color_id` bigint NOT NULL,
+  `quantity` int NOT NULL DEFAULT '0',
+  `status_id` bigint NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -450,11 +457,11 @@ INSERT INTO `shoe_variant` (`shoe_variant_id`, `shoe_id`, `shoe_price`, `size_id
 --
 
 CREATE TABLE `size` (
-  `size_id` bigint(20) NOT NULL,
-  `size_cm` bigint(20) NOT NULL,
-  `size_us` bigint(20) NOT NULL,
-  `size_uk` bigint(20) NOT NULL,
-  `size_eu` bigint(20) NOT NULL
+  `size_id` bigint NOT NULL,
+  `size_cm` bigint NOT NULL,
+  `size_us` bigint NOT NULL,
+  `size_uk` bigint NOT NULL,
+  `size_eu` bigint NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -474,9 +481,9 @@ INSERT INTO `size` (`size_id`, `size_cm`, `size_us`, `size_uk`, `size_eu`) VALUE
 --
 
 CREATE TABLE `status` (
-  `status_id` bigint(20) NOT NULL,
-  `status` varchar(255) NOT NULL,
-  `status_description` text NOT NULL
+  `status_id` bigint NOT NULL,
+  `status` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+  `status_description` text COLLATE utf8mb4_general_ci NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -497,27 +504,26 @@ INSERT INTO `status` (`status_id`, `status`, `status_description`) VALUES
 --
 
 CREATE TABLE `user` (
-  `user_id` bigint(20) NOT NULL,
-  `username` varchar(255) NOT NULL,
-  `password` varchar(255) NOT NULL,
-  `fullname` varchar(255) DEFAULT NULL,
-  `nric` varchar(255) DEFAULT NULL,
-  `address` text DEFAULT NULL,
-  `phone` varchar(30) DEFAULT NULL,
+  `user_id` bigint NOT NULL,
+  `username` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+  `password` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+  `fullname` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `address` text COLLATE utf8mb4_general_ci,
+  `phone` varchar(30) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `join_date` datetime DEFAULT NULL,
   `leave_date` datetime DEFAULT NULL,
-  `role_id` bigint(20) DEFAULT NULL
+  `role_id` bigint DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `user`
 --
 
-INSERT INTO `user` (`user_id`, `username`, `password`, `fullname`, `nric`, `address`, `phone`, `join_date`, `leave_date`, `role_id`) VALUES
-(3, 'mad', '123456', 'Muhammad Bin Abdul Aziz', NULL, 'No 9,Lorong Sri Berangan 1,Kg Changkat\r\nBerangan,33400,Lenggong,Perak', '01119419120', NULL, NULL, 3),
-(7, 'mar', '123456', NULL, NULL, NULL, NULL, NULL, NULL, 2),
-(8, 'shahxvi', '482377', NULL, NULL, NULL, NULL, NULL, NULL, 1),
-(9, 'MarCelo', '123456', NULL, NULL, NULL, NULL, NULL, NULL, 3);
+INSERT INTO `user` (`user_id`, `username`, `password`, `fullname`, `address`, `phone`, `join_date`, `leave_date`, `role_id`) VALUES
+(3, 'mad', '$2y$12$6z4FYffxSXTJ1YW.JvIdquM0UFD7Om9GNBp1QrtG1i8EbgRhGIJj.', 'Muhammad Bin Abdul Aziz', 'No 9,Lorong Sri Berangan 1,Kg Changkat\r\nBerangan,33400,Lenggong,Perak', '01119419120', '2026-11-17 11:27:00', NULL, 3),
+(7, 'mar', '$2y$12$e3nyLBtR/YjuLfU3Kqp6huw0TQqzDZ/rcQ2.LU/LYVCwOy6Zz7rKq', NULL, NULL, NULL, '2026-11-24 11:27:14', NULL, 2),
+(8, 'shahxvi', '$2y$12$wbiigMIkHlJ3d82O60/BU.I/0HF7Z2n9DNe6mXze5gonSg1gz6xUW', NULL, NULL, NULL, '2026-12-01 11:27:22', NULL, 1),
+(9, 'MarCelo', '123456', NULL, NULL, NULL, '2026-11-18 23:28:52', '2026-12-02 11:26:38', 3);
 
 --
 -- Indexes for dumped tables
@@ -631,85 +637,85 @@ ALTER TABLE `user`
 -- AUTO_INCREMENT for table `brand`
 --
 ALTER TABLE `brand`
-  MODIFY `brand_id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `brand_id` bigint NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `cart`
 --
 ALTER TABLE `cart`
-  MODIFY `cart_id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=25;
+  MODIFY `cart_id` bigint NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=26;
 
 --
 -- AUTO_INCREMENT for table `cart_items`
 --
 ALTER TABLE `cart_items`
-  MODIFY `cart_items_id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `cart_items_id` bigint NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `category`
 --
 ALTER TABLE `category`
-  MODIFY `category_id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `category_id` bigint NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `color`
 --
 ALTER TABLE `color`
-  MODIFY `color_id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+  MODIFY `color_id` bigint NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- AUTO_INCREMENT for table `customer_order`
 --
 ALTER TABLE `customer_order`
-  MODIFY `customer_order_id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+  MODIFY `customer_order_id` bigint NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT for table `gender_target`
 --
 ALTER TABLE `gender_target`
-  MODIFY `gender_target_id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `gender_target_id` bigint NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `order_details`
 --
 ALTER TABLE `order_details`
-  MODIFY `order_details_id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+  MODIFY `order_details_id` bigint NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- AUTO_INCREMENT for table `role`
 --
 ALTER TABLE `role`
-  MODIFY `role_id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `role_id` bigint NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `shoe`
 --
 ALTER TABLE `shoe`
-  MODIFY `shoe_id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+  MODIFY `shoe_id` bigint NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
 -- AUTO_INCREMENT for table `shoe_variant`
 --
 ALTER TABLE `shoe_variant`
-  MODIFY `shoe_variant_id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=225;
+  MODIFY `shoe_variant_id` bigint NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=225;
 
 --
 -- AUTO_INCREMENT for table `size`
 --
 ALTER TABLE `size`
-  MODIFY `size_id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `size_id` bigint NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `status`
 --
 ALTER TABLE `status`
-  MODIFY `status_id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `status_id` bigint NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `user`
 --
 ALTER TABLE `user`
-  MODIFY `user_id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+  MODIFY `user_id` bigint NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
 
 --
 -- Constraints for dumped tables
