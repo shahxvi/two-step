@@ -290,7 +290,7 @@ $pastOrders = fetch_orders($conn, 'Completed', 50); // raise the limit to show m
                         <?php
                         $oid = (int)$row['customer_order_id'];
                         $orderCode = '#ORD' . str_pad((string)$oid, 3, '0', STR_PAD_LEFT);
-                        [$orderItems, $orderTotal] = fetch_order_items($conn, $oid);
+                        [$orderItems, $orderTotal, $orderQuantity] = fetch_order_items($conn, $oid);
                         ?>
                         <details class="order-group">
                             <summary class="order-group-summary">
