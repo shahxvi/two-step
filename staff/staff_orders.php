@@ -90,12 +90,17 @@ function fetch_order_items($conn, $oid) {
 
     $orderItems = [];
     $orderTotal = 0.0;
+    $orderQuantity = 0;
     while ($item = $items->fetch_assoc()) {
         $item['line_total'] = (float)$item['shoe_price'] * (int)$item['quantity'];
+    
         $orderTotal += $item['line_total'];
+        $orderQuantity += (int)$item['quantity'];
+    
         $orderItems[] = $item;
     }
-    return [$orderItems, $orderTotal];
+    
+    return [$orderItems, $orderTotal, $orderQuantity];
 }
 
 $orders     = fetch_orders($conn, 'Pending', 5);
@@ -151,7 +156,7 @@ $pastOrders = fetch_orders($conn, 'Completed', 50); // raise the limit to show m
                         <?php
                         $oid = (int)$row['customer_order_id'];
                         $orderCode = '#ORD' . str_pad((string)$oid, 3, '0', STR_PAD_LEFT);
-                        [$orderItems, $orderTotal] = fetch_order_items($conn, $oid);
+                        [$orderItems, $orderTotal, $orderQuantity] = fetch_order_items($conn, $oid);
                         ?>
                         <details
                             class="order-group"
@@ -245,8 +250,12 @@ $pastOrders = fetch_orders($conn, 'Completed', 50); // raise the limit to show m
                                             <?php if ($orderItems): ?>
                                                 <tfoot>
                                                     <tr>
-                                                        <th colspan="4">Order total</th>
-                                                        <th colspan="2">RM<?= number_format($orderTotal, 2) ?></th>
+                                                        <td class="total-label"><strong>Order total</strong></td>
+                                                        <td></td>
+                                                        <td></td>
+                                                        <td class="total-quantity"><strong><?= $orderQuantity ?></strong></td>
+                                                        <td class="total-amount"><strong>RM<?= number_format($orderTotal, 2) ?></strong></td>
+                                                        <td></td>
                                                     </tr>
                                                 </tfoot>
                                             <?php endif; ?>
@@ -362,8 +371,11 @@ $pastOrders = fetch_orders($conn, 'Completed', 50); // raise the limit to show m
                                             <?php if ($orderItems): ?>
                                                 <tfoot>
                                                     <tr>
-                                                        <th colspan="4">Order total</th>
-                                                        <th>RM<?= number_format($orderTotal, 2) ?></th>
+                                                        <td class="total-label"><strong>Order total</strong></td>
+                                                        <td></td>
+                                                        <td></td>
+                                                        <td class="total-quantity"><strong><?= $orderQuantity ?></strong></td>
+                                                        <td class="total-amount"><strong>RM<?= number_format($orderTotal, 2) ?></strong></td>
                                                     </tr>
                                                 </tfoot>
                                             <?php endif; ?>
