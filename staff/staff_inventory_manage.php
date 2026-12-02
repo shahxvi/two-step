@@ -246,9 +246,6 @@ $statuses = array_values(array_filter(
                 <label for="shoe_name">Shoe Name</label>
                 <input id="shoe_name" type="text" name="shoe_name" value="<?= e($shoe['shoe_name']) ?>" required>
 
-                <label for="shoe_price">Variant Price (RM)</label>
-                <input id="shoe_price" type="number" name="shoe_price" value="<?= e($shoe['shoe_price']) ?>" step="0.01" min="0" required>
-
                 <label for="gender_target_id">Gender Target</label>
                 <select id="gender_target_id" name="gender_target_id" required>
                     <?php foreach ($genders as $gender): ?>
@@ -275,6 +272,9 @@ $statuses = array_values(array_filter(
                         </option>
                     <?php endforeach; ?>
                 </select>
+
+                <label for="shoe_price">Variant Price (RM)</label>
+                <input id="shoe_price" type="number" name="shoe_price" value="<?= e($shoe['shoe_price']) ?>" step="0.01" min="0" required>
 
                 <label for="quantity">Quantity</label>
                 <input id="quantity" type="number" name="quantity" value="<?= (int)$shoe['quantity'] ?>" min="0" required>

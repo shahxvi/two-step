@@ -7,7 +7,7 @@ require_once __DIR__ . '/../config/db.php';
 function e($text) {
     return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
 }
-  
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $orderId = (int)$_POST['order_id'];
 
@@ -36,7 +36,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$sql = "SELECT
+/* Fetch orders by status: 'Pending' or 'Completed' */
+function fetch_orders($conn, $status, $limit) {
+    $stmt = $conn->prepare(
+        "SELECT
             co.customer_order_id,
             COALESCE(NULLIF(u.fullname, ''), u.username) AS customer_name,
             u.username AS customer_username,
@@ -52,17 +55,51 @@ $sql = "SELECT
         LEFT JOIN order_details od ON co.customer_order_id = od.customer_order_id
         LEFT JOIN shoe_variant sv ON od.shoe_variant_id = sv.shoe_variant_id
         LEFT JOIN shoe s ON sv.shoe_id = s.shoe_id
-        WHERE order_status.status = 'Pending'
+        WHERE order_status.status = ?
         GROUP BY co.customer_order_id, co.order_date_time, u.fullname, u.username,
                  u.phone, u.address
         ORDER BY co.order_date_time DESC
-        LIMIT 5";
-$result = $conn->query($sql);
+        LIMIT ?"
+    );
+    $stmt->bind_param("si", $status, $limit);
+    $stmt->execute();
+    $result = $stmt->get_result();
 
-$orders = [];
-while ($result && $row = $result->fetch_assoc()) {
-    $orders[] = $row;
+    $rows = [];
+    while ($row = $result->fetch_assoc()) {
+        $rows[] = $row;
+    }
+    return $rows;
 }
+
+/* Fetch the items of one order */
+function fetch_order_items($conn, $oid) {
+    $stmt = $conn->prepare("SELECT od.shoe_variant_id, s.shoe_name, sv.image_path,
+                                   b.brand_name, sv.shoe_price, sz.size_uk,
+                                   cl.color_name, od.quantity
+                            FROM order_details od
+                            JOIN shoe_variant sv ON od.shoe_variant_id = sv.shoe_variant_id
+                            JOIN shoe s ON sv.shoe_id = s.shoe_id
+                            LEFT JOIN brand b ON s.brand_id = b.brand_id
+                            LEFT JOIN size sz ON sv.size_id = sz.size_id
+                            LEFT JOIN color cl ON sv.color_id = cl.color_id
+                            WHERE od.customer_order_id = ?");
+    $stmt->bind_param("i", $oid);
+    $stmt->execute();
+    $items = $stmt->get_result();
+
+    $orderItems = [];
+    $orderTotal = 0.0;
+    while ($item = $items->fetch_assoc()) {
+        $item['line_total'] = (float)$item['shoe_price'] * (int)$item['quantity'];
+        $orderTotal += $item['line_total'];
+        $orderItems[] = $item;
+    }
+    return [$orderItems, $orderTotal];
+}
+
+$orders     = fetch_orders($conn, 'Pending', 5);
+$pastOrders = fetch_orders($conn, 'Completed', 50); // raise the limit to show more history
 ?>
 
 <!DOCTYPE html>
@@ -92,6 +129,7 @@ while ($result && $row = $result->fetch_assoc()) {
     </header>
 
     <main>
+        <!-- ================= PENDING ORDERS ================= -->
         <div class="panel orders-panel">
             <div class="orders-heading">
                 <h2>Orders</h2>
@@ -113,6 +151,7 @@ while ($result && $row = $result->fetch_assoc()) {
                         <?php
                         $oid = (int)$row['customer_order_id'];
                         $orderCode = '#ORD' . str_pad((string)$oid, 3, '0', STR_PAD_LEFT);
+                        [$orderItems, $orderTotal] = fetch_order_items($conn, $oid);
                         ?>
                         <details
                             class="order-group"
@@ -134,29 +173,6 @@ while ($result && $row = $result->fetch_assoc()) {
                             </summary>
 
                             <div class="order-content">
-            <?php
-            $stmt = $conn->prepare("SELECT od.shoe_variant_id, s.shoe_name, sv.image_path,
-                                           b.brand_name, sv.shoe_price, sz.size_uk,
-                                           cl.color_name, od.quantity
-                                    FROM order_details od
-                                    JOIN shoe_variant sv ON od.shoe_variant_id = sv.shoe_variant_id
-                                    JOIN shoe s ON sv.shoe_id = s.shoe_id
-                                    LEFT JOIN brand b ON s.brand_id = b.brand_id
-                                    LEFT JOIN size sz ON sv.size_id = sz.size_id
-                                    LEFT JOIN color cl ON sv.color_id = cl.color_id
-                                    WHERE od.customer_order_id = ?");
-            $stmt->bind_param("i", $oid);
-            $stmt->execute();
-            $items = $stmt->get_result();
-            $orderItems = [];
-            $orderTotal = 0.0;
-            while ($item = $items->fetch_assoc()) {
-                $item['line_total'] = (float)$item['shoe_price'] * (int)$item['quantity'];
-                $orderTotal += $item['line_total'];
-                $orderItems[] = $item;
-            }
-            ?>
-
                                 <section class="customer-details" aria-labelledby="customer-details-<?= $oid ?>">
                                     <h3 id="customer-details-<?= $oid ?>">Customer Details</h3>
                                     <dl>
@@ -252,6 +268,115 @@ while ($result && $row = $result->fetch_assoc()) {
                 <?php endif; ?>
             </div>
             <p id="orders-no-results" class="orders-no-results" hidden>No orders match your search.</p>
+        </div>
+
+        <!-- ================= PAST (COMPLETED) ORDERS ================= -->
+        <div class="panel orders-panel" style="margin-top: 20px;">
+            <div class="orders-heading">
+                <h2>Past Orders</h2>
+            </div>
+            <div id="past-order-groups" class="order-groups">
+                <?php if ($pastOrders): ?>
+                    <?php foreach ($pastOrders as $row): ?>
+                        <?php
+                        $oid = (int)$row['customer_order_id'];
+                        $orderCode = '#ORD' . str_pad((string)$oid, 3, '0', STR_PAD_LEFT);
+                        [$orderItems, $orderTotal] = fetch_order_items($conn, $oid);
+                        ?>
+                        <details class="order-group">
+                            <summary class="order-group-summary">
+                                <span class="order-summary-info">
+                                    <span class="order-reference"><?= e($orderCode) ?></span>
+                                    <strong class="order-customer"><?= e($row['customer_name']) ?></strong>
+                                    <span class="order-items-preview"><?= e($row['items_ordered']) ?></span>
+                                    <span class="order-date-preview">Placed <?= date("d M Y, h:i A", strtotime($row['order_date_time'])) ?></span>
+                                </span>
+                                <span class="order-summary-stats">
+                                    <span class="order-total">RM<?= number_format((float)$row['total_price'], 2) ?></span>
+                                    <span class="order-quantity"><?= (int)$row['total_quantity'] ?> <?= (int)$row['total_quantity'] === 1 ? 'item' : 'items' ?></span>
+                                </span>
+                                <span class="order-chevron" aria-hidden="true">▼</span>
+                            </summary>
+
+                            <div class="order-content">
+                                <section class="customer-details" aria-labelledby="past-customer-details-<?= $oid ?>">
+                                    <h3 id="past-customer-details-<?= $oid ?>">Customer Details</h3>
+                                    <dl>
+                                        <div>
+                                            <dt>Full name</dt>
+                                            <dd><?= e($row['customer_name']) ?></dd>
+                                        </div>
+                                        <div>
+                                            <dt>Username</dt>
+                                            <dd><?= e($row['customer_username']) ?></dd>
+                                        </div>
+                                        <div>
+                                            <dt>Phone</dt>
+                                            <dd><?= e($row['customer_phone'] ?: 'Not provided') ?></dd>
+                                        </div>
+                                        <div>
+                                            <dt>Delivery address</dt>
+                                            <dd><?= nl2br(e($row['customer_address'] ?: 'Not provided')) ?></dd>
+                                        </div>
+                                    </dl>
+                                </section>
+
+                                <section class="order-items-detail" aria-labelledby="past-order-items-<?= $oid ?>">
+                                    <h3 id="past-order-items-<?= $oid ?>">Order Items</h3>
+                                    <div class="order-items-scroll">
+                                        <table class="order-details-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Shoe</th>
+                                                    <th>Variant</th>
+                                                    <th>Price (RM)</th>
+                                                    <th>Qty</th>
+                                                    <th>Subtotal (RM)</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <?php if ($orderItems): ?>
+                                                    <?php foreach ($orderItems as $item): ?>
+                                                        <tr>
+                                                            <td>
+                                                                <div class="order-shoe">
+                                                                    <img src="<?= e($item['image_path']) ?>" alt="" class="order-shoe-image">
+                                                                    <span>
+                                                                        <?php if (!empty($item['brand_name'])): ?>
+                                                                            <small><?= e($item['brand_name']) ?></small>
+                                                                        <?php endif; ?>
+                                                                        <?= e($item['shoe_name']) ?>
+                                                                    </span>
+                                                                </div>
+                                                            </td>
+                                                            <td>UK <?= e($item['size_uk'] ?? 'N/A') ?> &middot; <?= e($item['color_name'] ?? 'N/A') ?></td>
+                                                            <td><?= number_format((float)$item['shoe_price'], 2) ?></td>
+                                                            <td><?= (int)$item['quantity'] ?></td>
+                                                            <td><?= number_format($item['line_total'], 2) ?></td>
+                                                        </tr>
+                                                    <?php endforeach; ?>
+                                                <?php else: ?>
+                                                    <tr><td colspan="5" class="no-order">No items in this order.</td></tr>
+                                                <?php endif; ?>
+                                            </tbody>
+                                            <?php if ($orderItems): ?>
+                                                <tfoot>
+                                                    <tr>
+                                                        <th colspan="4">Order total</th>
+                                                        <th>RM<?= number_format($orderTotal, 2) ?></th>
+                                                    </tr>
+                                                </tfoot>
+                                            <?php endif; ?>
+                                        </table>
+                                    </div>
+                                </section>
+                            </div>
+                        </details>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <p class="no-orders">No completed orders yet.</p>
+                <?php endif; ?>
+            </div>
         </div>
     </main>
 

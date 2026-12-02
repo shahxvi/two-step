@@ -5,6 +5,7 @@ const noSearchResults = document.getElementById('orders-no-results');
 
 function filterOrders() {
     const queryTerms = ordersSearch.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    const orderGroups = Array.from(document.querySelectorAll('#order-groups .order-group'));
     let visibleOrders = 0;
 
     orderGroups.forEach((group) => {

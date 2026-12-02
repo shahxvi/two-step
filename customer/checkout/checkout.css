@@ -10,6 +10,7 @@ body {
 /* LOGO */
 .logo-container {
     background-color: #a5998d;
+    display: flex;
 }
 
 .logo-box {

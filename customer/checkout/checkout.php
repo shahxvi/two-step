@@ -27,132 +27,156 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit('Invalid form token.');
     }
 
-    $transactionStarted = false;
-    try {
-        $conn->begin_transaction();
-        $transactionStarted = true;
+    $detailsCheck = $conn->prepare(
+        'SELECT fullname, phone, address FROM `user` WHERE user_id = ?'
+    );
+    $detailsCheck->bind_param('i', $userId);
+    $detailsCheck->execute();
+    $detailsRow = $detailsCheck->get_result()->fetch_assoc() ?: [];
+    $detailsCheck->close();
 
-        $cartQuery = $conn->prepare(
-            'SELECT c.cart_id, c.shoe_variant_id, c.quantity, sv.shoe_id,
-                    sv.quantity AS stock_quantity, sv.status_id
-             FROM cart AS c
-             JOIN shoe_variant AS sv ON sv.shoe_variant_id = c.shoe_variant_id
-             WHERE c.user_id = ?
-             ORDER BY sv.shoe_variant_id, c.cart_id
-             FOR UPDATE'
-        );
-        $cartQuery->bind_param('i', $userId);
-        $cartQuery->execute();
-        $cartRows = $cartQuery->get_result()->fetch_all(MYSQLI_ASSOC);
-        $cartQuery->close();
+    $missingFields = [];
+    if (trim((string)($detailsRow['fullname'] ?? '')) === '') {
+        $missingFields[] = 'Full Name';
+    }
+    if (trim((string)($detailsRow['phone'] ?? '')) === '') {
+        $missingFields[] = 'Phone Number';
+    }
+    if (trim((string)($detailsRow['address'] ?? '')) === '') {
+        $missingFields[] = 'Delivery Address';
+    }
 
-        if (!$cartRows) {
-            $conn->rollback();
-            header('Location: /two-step/customer/cart/cart.php?error=empty_cart');
-            exit;
-        }
-
-        $itemsByVariant = [];
-        foreach ($cartRows as $row) {
-            $variantId = (int)$row['shoe_variant_id'];
-            $quantity = (int)$row['quantity'];
-            if ($quantity < 1) {
-                throw new RuntimeException('The cart contains an invalid quantity.');
-            }
-
-            if (!isset($itemsByVariant[$variantId])) {
-                $itemsByVariant[$variantId] = [
-                    'shoe_variant_id' => $variantId,
-                    'shoe_id' => (int)$row['shoe_id'],
-                    'quantity' => 0,
-                    'stock_quantity' => (int)$row['stock_quantity'],
-                    'status_id' => (int)$row['status_id'],
-                ];
-            }
-            $itemsByVariant[$variantId]['quantity'] += $quantity;
-        }
-
-        foreach ($itemsByVariant as $item) {
-            if (
-                $item['status_id'] !== 1 ||
-                $item['stock_quantity'] < $item['quantity']
-            ) {
-                throw new RuntimeException('An item in your cart is no longer available in the requested quantity.');
-            }
-        }
-
-        $orderInsert = $conn->prepare(
-            "INSERT INTO customer_order (user_id, status_id, order_date_time)
-             SELECT ?, status_id, NOW()
-             FROM status
-             WHERE status = 'Pending'"
-        );
-        $orderInsert->bind_param('i', $userId);
-        $orderInsert->execute();
-        $orderId = (int)$orderInsert->insert_id;
-        $orderInsert->close();
-
-        $detailInsert = $conn->prepare(
-            'INSERT INTO order_details (customer_order_id, shoe_variant_id, quantity)
-             VALUES (?, ?, ?)'
-        );
-        $stockUpdate = $conn->prepare(
-            'UPDATE shoe_variant
-             SET quantity = quantity - ?
-             WHERE shoe_variant_id = ? AND quantity >= ? AND status_id = 1'
-        );
-        $outOfStockUpdate = $conn->prepare(
-            'UPDATE shoe_variant SET status_id = 2
-             WHERE shoe_variant_id = ? AND quantity = 0 AND status_id = 1'
-        );
-
-        foreach ($itemsByVariant as $item) {
-            $variantId = $item['shoe_variant_id'];
-            $quantity = $item['quantity'];
-
-            $detailInsert->bind_param('iii', $orderId, $variantId, $quantity);
-            $detailInsert->execute();
-
-            $stockUpdate->bind_param('iii', $quantity, $variantId, $quantity);
-            $stockUpdate->execute();
-            if ($stockUpdate->affected_rows !== 1) {
-                throw new RuntimeException('Stock changed while placing your order.');
-            }
-
-            if ($item['stock_quantity'] === $quantity) {
-                $outOfStockUpdate->bind_param('i', $variantId);
-                $outOfStockUpdate->execute();
-            }
-        }
-
-        $detailInsert->close();
-        $stockUpdate->close();
-        $outOfStockUpdate->close();
-
-        $clearCart = $conn->prepare('DELETE FROM cart WHERE user_id = ?');
-        $clearCart->bind_param('i', $userId);
-        $clearCart->execute();
-        $clearCart->close();
-
-        $conn->commit();
+    if ($missingFields !== []) {
+        $checkoutError = 'Cannot checkout yet. Please complete your ' . implode(', ', $missingFields) . ' in My Account first.';
+    } else {
         $transactionStarted = false;
-        $_SESSION['last_cart_order_id'] = $orderId;
-        header('Location: /two-step/customer/checkout/checkout.php?complete=1');
-        exit;
-    } catch (RuntimeException $exception) {
-        if ($transactionStarted) {
-            $conn->rollback();
+        try {
+            $conn->begin_transaction();
+            $transactionStarted = true;
+
+            $cartQuery = $conn->prepare(
+                'SELECT c.cart_id, c.shoe_variant_id, c.quantity, sv.shoe_id,
+                        sv.quantity AS stock_quantity, sv.status_id
+                 FROM cart AS c
+                 JOIN shoe_variant AS sv ON sv.shoe_variant_id = c.shoe_variant_id
+                 WHERE c.user_id = ?
+                 ORDER BY sv.shoe_variant_id, c.cart_id
+                 FOR UPDATE'
+            );
+            $cartQuery->bind_param('i', $userId);
+            $cartQuery->execute();
+            $cartRows = $cartQuery->get_result()->fetch_all(MYSQLI_ASSOC);
+            $cartQuery->close();
+
+            if (!$cartRows) {
+                $conn->rollback();
+                header('Location: /two-step/customer/cart/cart.php?error=empty_cart');
+                exit;
+            }
+
+            $itemsByVariant = [];
+            foreach ($cartRows as $row) {
+                $variantId = (int)$row['shoe_variant_id'];
+                $quantity = (int)$row['quantity'];
+                if ($quantity < 1) {
+                    throw new RuntimeException('The cart contains an invalid quantity.');
+                }
+
+                if (!isset($itemsByVariant[$variantId])) {
+                    $itemsByVariant[$variantId] = [
+                        'shoe_variant_id' => $variantId,
+                        'shoe_id' => (int)$row['shoe_id'],
+                        'quantity' => 0,
+                        'stock_quantity' => (int)$row['stock_quantity'],
+                        'status_id' => (int)$row['status_id'],
+                    ];
+                }
+                $itemsByVariant[$variantId]['quantity'] += $quantity;
+            }
+
+            foreach ($itemsByVariant as $item) {
+                if (
+                    $item['status_id'] !== 1 ||
+                    $item['stock_quantity'] < $item['quantity']
+                ) {
+                    throw new RuntimeException('An item in your cart is no longer available in the requested quantity.');
+                }
+            }
+
+            $orderInsert = $conn->prepare(
+                "INSERT INTO customer_order (user_id, status_id, order_date_time)
+                 SELECT ?, status_id, NOW()
+                 FROM status
+                 WHERE status = 'Pending'"
+            );
+            $orderInsert->bind_param('i', $userId);
+            $orderInsert->execute();
+            $orderId = (int)$orderInsert->insert_id;
+            $orderInsert->close();
+
+            $detailInsert = $conn->prepare(
+                'INSERT INTO order_details (customer_order_id, shoe_variant_id, quantity)
+                 VALUES (?, ?, ?)'
+            );
+            $stockUpdate = $conn->prepare(
+                'UPDATE shoe_variant
+                 SET quantity = quantity - ?
+                 WHERE shoe_variant_id = ? AND quantity >= ? AND status_id = 1'
+            );
+            $outOfStockUpdate = $conn->prepare(
+                'UPDATE shoe_variant SET status_id = 2
+                 WHERE shoe_variant_id = ? AND quantity = 0 AND status_id = 1'
+            );
+
+            foreach ($itemsByVariant as $item) {
+                $variantId = $item['shoe_variant_id'];
+                $quantity = $item['quantity'];
+
+                $detailInsert->bind_param('iii', $orderId, $variantId, $quantity);
+                $detailInsert->execute();
+
+                $stockUpdate->bind_param('iii', $quantity, $variantId, $quantity);
+                $stockUpdate->execute();
+                if ($stockUpdate->affected_rows !== 1) {
+                    throw new RuntimeException('Stock changed while placing your order.');
+                }
+
+                if ($item['stock_quantity'] === $quantity) {
+                    $outOfStockUpdate->bind_param('i', $variantId);
+                    $outOfStockUpdate->execute();
+                }
+            }
+
+            $detailInsert->close();
+            $stockUpdate->close();
+            $outOfStockUpdate->close();
+
+            $clearCart = $conn->prepare('DELETE FROM cart WHERE user_id = ?');
+            $clearCart->bind_param('i', $userId);
+            $clearCart->execute();
+            $clearCart->close();
+
+            $conn->commit();
+            $transactionStarted = false;
+            $_SESSION['last_cart_order_id'] = $orderId;
+            header('Location: /two-step/customer/checkout/checkout.php?complete=1');
+            exit;
+        } catch (RuntimeException $exception) {
+            if ($transactionStarted) {
+                $conn->rollback();
+            }
+            header('Location: /two-step/customer/cart/cart.php?error=stock_changed');
+            exit;
+        } catch (mysqli_sql_exception $exception) {
+            if ($transactionStarted) {
+                $conn->rollback();
+            }
+            http_response_code(500);
+            $checkoutError = 'Unable to complete the order right now. Your cart has not been cleared; please try again.';
         }
-        header('Location: /two-step/customer/cart/cart.php?error=stock_changed');
-        exit;
-    } catch (mysqli_sql_exception $exception) {
-        if ($transactionStarted) {
-            $conn->rollback();
-        }
-        http_response_code(500);
-        $checkoutError = 'Unable to complete the order right now. Your cart has not been cleared; please try again.';
     }
 }
+
 $accountInfo = [
     'username' => '',
     'fullname' => '',
@@ -171,6 +195,12 @@ if ($accountQuery) {
     }
     $accountQuery->close();
 }
+
+$hasMissingDetails = (
+    trim((string)$accountInfo['fullname']) === '' ||
+    trim((string)$accountInfo['phone']) === '' ||
+    trim((string)$accountInfo['address']) === ''
+);
 
 $isReceipt = ($_GET['complete'] ?? '') === '1';
 $receiptOrderId = null;
@@ -284,6 +314,7 @@ function checkout_e($value): string
 </head>
 <body>
     <header>
+    <?php if (!$isReceipt): ?>
         <div class="logo-container">
             <a href="customer/browse.php"><img src="images/logo.png" alt="2 Step Sneakers" class="logo"></a>
         </div>
@@ -294,6 +325,7 @@ function checkout_e($value): string
             <a href="auth/logout.php"><strong>Logout</strong></a>
         </nav>
     </header>
+    <?php endif; ?>
     <main>
         <div class="receipt-container">
             <div class="receipt-head">
@@ -301,7 +333,9 @@ function checkout_e($value): string
             </div>
             <div class="receipt-paper">
                 <?php if ($checkoutError !== ''): ?>
-                    <p role="alert" style="color: #b91c1c;"><?= checkout_e($checkoutError) ?></p>
+                    <div role="alert" style="background: #fdecec; border: 1px solid #f5c2c7; border-left: 4px solid #b91c1c; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; color: #b91c1c; font-size: 14px;">
+                        <?= checkout_e($checkoutError) ?>
+                    </div>
                 <?php endif; ?>
 
                 <div style="background: #f9f8f6; border: 1px solid #e2ddd7; border-radius: 6px; padding: 12px 16px; margin-bottom: 18px; line-height: 1.6;">
@@ -311,10 +345,16 @@ function checkout_e($value): string
                             <a href="customer/account.php" class="no-print" style="font-size: 13px; color: #333;">Edit Details</a>
                         <?php endif; ?>
                     </div>
-                    <div><strong>Name:</strong> <?= checkout_e($accountInfo['fullname'] !== '' ? $accountInfo['fullname'] : 'Not set') ?> (<?= checkout_e($accountInfo['username']) ?>)</div>
-                    <div><strong>Phone:</strong> <?= checkout_e($accountInfo['phone'] !== '' ? $accountInfo['phone'] : 'Not set') ?></div>
-                    <div><strong>Address:</strong> <?= $accountInfo['address'] !== '' ? nl2br(checkout_e($accountInfo['address'])) : '<em>Not set</em>' ?></div>
+                    <div><strong>Name:</strong> <?= checkout_e(trim((string)$accountInfo['fullname']) !== '' ? $accountInfo['fullname'] : 'Not set') ?> (<?= checkout_e($accountInfo['username']) ?>)</div>
+                    <div><strong>Phone:</strong> <?= checkout_e(trim((string)$accountInfo['phone']) !== '' ? $accountInfo['phone'] : 'Not set') ?></div>
+                    <div><strong>Address:</strong> <?= trim((string)$accountInfo['address']) !== '' ? nl2br(checkout_e($accountInfo['address'])) : '<em>Not set</em>' ?></div>
                 </div>
+
+                <?php if (!$isReceipt && $hasMissingDetails): ?>
+                    <div role="alert" style="background: #fdecec; border: 1px solid #f5c2c7; border-left: 4px solid #b91c1c; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; color: #b91c1c; font-size: 14px;">
+                        You cannot checkout until your Full Name, Phone Number, and Address are completed in <a href="customer/account.php" style="color: #b91c1c; font-weight: bold;">My Account</a>.
+                    </div>
+                <?php endif; ?>
 
                 <?php if ($isReceipt && $receiptOrderId !== null): ?>
                     <h2>Order #ORD<?= str_pad((string)$receiptOrderId, 3, '0', STR_PAD_LEFT) ?></h2>
@@ -324,17 +364,17 @@ function checkout_e($value): string
                             <thead>
                                 <tr>
                                     <th>Item</th>
-                                    <th>Variant (Size / Color)</th>
-                                    <th>Price</th>
+                                    <th>Size(UK) | Color</th>
+                                    <th>Price (RM)</th>
                                     <th>Qty</th>
-                                    <th>Subtotal</th>
+                                    <th>Subtotal (RM)</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <?php foreach ($displayData as $item): ?>
                                     <tr>
                                         <td><?= checkout_e($item['name']) ?></td>
-                                        <td><?= checkout_e('Size: ' . $item['size'] . ' | Color: ' . $item['color']) ?></td>
+                                        <td><?= checkout_e($item['size'] . ' | ' . $item['color']) ?></td>
                                         <td>RM<?= number_format($item['price'], 2) ?></td>
                                         <td><?= (int)$item['quantity'] ?></td>
                                         <td>RM<?= number_format($item['subtotal'], 2) ?></td>
@@ -359,20 +399,20 @@ function checkout_e($value): string
                         <thead>
                             <tr>
                                 <th>Item</th>
-                                <th>Variant (Size / Color)</th>
-                                <th>Price</th>
+                                <th>Size (UK) | Color</th>
+                                <th>Price (RM)</th>
                                 <th>Qty</th>
-                                <th>Subtotal</th>
+                                <th>Subtotal (RM)</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php foreach ($cartData as $item): ?>
                                 <tr>
                                     <td><?= checkout_e($item['name']) ?></td>
-                                    <td><?= checkout_e('Size: ' . $item['size'] . ' | Color: ' . $item['color']) ?></td>
-                                    <td>RM<?= number_format($item['price'], 2) ?></td>
+                                    <td><?= checkout_e($item['size'] . ' | ' . $item['color']) ?></td>
+                                    <td><?= number_format($item['price'], 2) ?></td>
                                     <td><?= (int)$item['quantity'] ?></td>
-                                    <td>RM<?= number_format($item['subtotal'], 2) ?></td>
+                                    <td><?= number_format($item['subtotal'], 2) ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -384,7 +424,11 @@ function checkout_e($value): string
                         <input type="hidden" name="csrf_token" value="<?= checkout_e($csrfToken) ?>">
                         <input type="hidden" name="action" value="place_order">
                         <a href="customer/cart/cart.php" class="receipt-btn">Back to Cart</a>
-                        <button type="submit" class="receipt-btn">Place Order</button>
+                        <button
+                            type="submit"
+                            class="receipt-btn"
+                            <?= $hasMissingDetails ? 'disabled aria-disabled="true" style="opacity: 0.45; cursor: not-allowed;"' : '' ?>
+                        >Place Order</button>
                     </form>
                 <?php else: ?>
                     <p><?= $isReceipt ? 'No recent order receipt is available.' : 'Your cart is empty.' ?></p>
