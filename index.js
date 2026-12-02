@@ -1,8 +1,8 @@
 //Turutan Images
 const sliderImages = [
-    "images/homepage.png",
-    "images/Nike_poster.png",
-    "images/converse.png"
+    "images/banner/adidas.png",
+    "images/banner/nike.png",
+    "images/banner/converse.png"
 ];
 
 let currentIndex = 0;
