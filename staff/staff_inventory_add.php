@@ -33,7 +33,6 @@ function create_named_option(mysqli $conn, string $type, string $name): int
 {
     $lookups = [
         'brand' => ['table' => 'brand', 'id' => 'brand_id', 'name' => 'brand_name'],
-        'category' => ['table' => 'category', 'id' => 'category_id', 'name' => 'category_name'],
         'color' => ['table' => 'color', 'id' => 'color_id', 'name' => 'color_name'],
     ];
     $lookup = $lookups[$type] ?? null;
@@ -104,7 +103,6 @@ function post_string(string $key): string
 }
 
 $brands = load_options($conn, 'SELECT brand_id, brand_name FROM brand ORDER BY brand_name');
-$categories = load_options($conn, 'SELECT category_id, category_name FROM category ORDER BY category_name');
 $genders = load_options($conn, 'SELECT gender_target_id, gender FROM gender_target ORDER BY gender');
 $sizes = load_options($conn, 'SELECT size_id, size_uk FROM size ORDER BY size_uk');
 $colors = load_options($conn, 'SELECT color_id, color_name FROM color ORDER BY color_name');
@@ -113,8 +111,6 @@ $form = [
     'brand_id' => '',
     'new_brand_name' => '',
     'shoe_name' => '',
-    'category_id' => '',
-    'new_category_name' => '',
     'gender_target_id' => '',
     'size_id' => '',
     'new_size_cm' => '',
@@ -134,7 +130,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $brandSelection = $form['brand_id'];
-    $categorySelection = $form['category_id'];
     $genderTargetId = post_int('gender_target_id');
     $sizeSelection = $form['size_id'];
     $colorSelection = $form['color_id'];
@@ -147,21 +142,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $price = is_scalar($priceValue) ? filter_var($priceValue, FILTER_VALIDATE_FLOAT) : false;
     $shoeName = $form['shoe_name'];
     $brandIsNew = $brandSelection === 'new';
-    $categoryIsNew = $categorySelection === 'new';
     $sizeIsNew = $sizeSelection === 'new';
     $colorIsNew = $colorSelection === 'new';
 
     $brandId = filter_var($brandSelection, FILTER_VALIDATE_INT);
-    $categoryId = filter_var($categorySelection, FILTER_VALIDATE_INT);
     $sizeId = filter_var($sizeSelection, FILTER_VALIDATE_INT);
     $colorId = filter_var($colorSelection, FILTER_VALIDATE_INT);
 
     $brandValid = $brandIsNew
         ? $form['new_brand_name'] !== '' && strlen($form['new_brand_name']) <= 255
         : $brandId !== false && $brandId > 0 && has_option($brands, 'brand_id', $brandId);
-    $categoryValid = $categoryIsNew
-        ? $form['new_category_name'] !== '' && strlen($form['new_category_name']) <= 255
-        : $categoryId !== false && $categoryId > 0 && has_option($categories, 'category_id', $categoryId);
     $sizeValid = $sizeIsNew
         ? $newSizeCm !== false && $newSizeCm > 0 &&
             $newSizeUs !== false && $newSizeUs > 0 &&
@@ -176,14 +166,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $shoeName === '' ||
         strlen($shoeName) > 255 ||
         !$brandValid ||
-        !$categoryValid ||
         $genderTargetId === false || $genderTargetId < 1 || !has_option($genders, 'gender_target_id', $genderTargetId) ||
         !$sizeValid ||
         !$colorValid ||
         $quantity === false || $quantity < 0 ||
         $price === false || $price < 0
     ) {
-        $message = 'Choose an existing option or provide valid details for each new brand, category, size, or color.';
+        $message = 'Choose an existing option or provide valid details for each new brand, size, or color.';
     } else {
         $transactionStarted = false;
         $savedImagePath = null;
@@ -201,9 +190,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $brandId = $brandIsNew
                 ? create_named_option($conn, 'brand', $form['new_brand_name'])
                 : (int)$brandId;
-            $categoryId = $categoryIsNew
-                ? create_named_option($conn, 'category', $form['new_category_name'])
-                : (int)$categoryId;
             $sizeId = $sizeIsNew
                 ? create_size_option($conn, $newSizeCm, $newSizeUs, $newSizeUk, $newSizeEu)
                 : (int)$sizeId;
@@ -212,10 +198,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 : (int)$colorId;
 
             $shoeStmt = $conn->prepare(
-                'INSERT INTO shoe (brand_id, category_id, shoe_name, gender_target_id, image_path)
-                 VALUES (?, ?, ?, ?, ?)'
+                'INSERT INTO shoe (brand_id, shoe_name, gender_target_id, image_path)
+                 VALUES (?, ?, ?, ?)'
             );
-            $shoeStmt->bind_param('iisis', $brandId, $categoryId, $shoeName, $genderTargetId, $imagePath);
+            $shoeStmt->bind_param('isis', $brandId, $shoeName, $genderTargetId, $imagePath);
             $shoeStmt->execute();
             $shoeId = $conn->insert_id;
             $shoeStmt->close();
@@ -302,21 +288,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <label for="shoe_name">Shoe Name</label>
                 <input id="shoe_name" type="text" name="shoe_name" maxlength="255" value="<?= e($form['shoe_name']) ?>" required>
-
-                <label for="category_id">Category</label>
-                <select id="category_id" name="category_id" required data-new-fields="new-category-fields">
-                    <option value="">Select category</option>
-                    <?php foreach ($categories as $category): ?>
-                        <option value="<?= (int)$category['category_id'] ?>" <?= (string)$category['category_id'] === $form['category_id'] ? 'selected' : '' ?>>
-                            <?= e($category['category_name']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                    <option value="new" <?= $form['category_id'] === 'new' ? 'selected' : '' ?>>Add new category...</option>
-                </select>
-                <div id="new-category-fields" class="new-option-fields" hidden>
-                    <label for="new_category_name">New Category Name</label>
-                    <input id="new_category_name" type="text" name="new_category_name" maxlength="255" value="<?= e($form['new_category_name']) ?>" data-required-when-new>
-                </div>
 
                 <label for="gender_target_id">Gender Target</label>
                 <select id="gender_target_id" name="gender_target_id" required>

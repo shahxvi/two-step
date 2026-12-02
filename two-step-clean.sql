@@ -36,12 +36,6 @@ CREATE TABLE `cart_items` (
   KEY `cart_items_shoe_variant_id_foreign` (`shoe_variant_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
-CREATE TABLE `category` (
-  `category_id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `category_name` varchar(255) NOT NULL,
-  PRIMARY KEY (`category_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
 CREATE TABLE `color` (
   `color_id` bigint(20) NOT NULL AUTO_INCREMENT,
   `color_name` varchar(255) NOT NULL,
@@ -83,13 +77,11 @@ CREATE TABLE `role` (
 CREATE TABLE `shoe` (
   `shoe_id` bigint(20) NOT NULL AUTO_INCREMENT,
   `brand_id` bigint(20) NOT NULL,
-  `category_id` bigint(20) NOT NULL,
   `shoe_name` varchar(255) NOT NULL,
   `description` varchar(255) NOT NULL DEFAULT '',
   `gender_target_id` bigint(20) NOT NULL,
   `image_path` varchar(255) NOT NULL DEFAULT 'images/logo.png',
   PRIMARY KEY (`shoe_id`),
-  KEY `shoe_category_id_foreign` (`category_id`),
   KEY `shoe_brand_id_foreign` (`brand_id`),
   KEY `shoe_gender_target_id_foreign` (`gender_target_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -145,12 +137,6 @@ INSERT INTO `user` (`user_id`, `username`, `password`, `fullname`, `nric`, `addr
 (1, 'shah', '$2y$10$7Q0Z5g6J8F9G1H2I3J4K5L6M7N8O9P0Q1R2S3T4U5V6W7X8Y9Z0A', 'Admin User', NULL, NULL, NULL, '2026-01-01 00:00:00', NULL, 1),
 (2, 'mar', '$2y$10$7Q0Z5g6J8F9G1H2I3J4K5L6M7N8O9P0Q1R2S3T4U5V6W7X8Y9Z0A', 'Staff User', NULL, NULL, NULL, '2026-01-01 00:00:00', NULL, 2),
 (3, 'mad', '$2y$10$7Q0Z5g6J8F9G1H2I3J4K5L6M7N8O9P0Q1R2S3T4U5V6W7X8Y9Z0A', 'Customer User', NULL, NULL, NULL, '2026-01-01 00:00:00', NULL, 3);
-
-INSERT INTO `category` (`category_id`, `category_name`) VALUES
-(1, 'Sport Shoes'),
-(2, 'Casual'),
-(3, 'Ballerina'),
-(4, 'High Top');
 
 INSERT INTO `color` (`color_id`, `color_name`) VALUES
 (1, 'Black'),
@@ -210,7 +196,6 @@ ALTER TABLE `order_details`
 
 ALTER TABLE `shoe`
   ADD CONSTRAINT `shoe_brand_id_foreign` FOREIGN KEY (`brand_id`) REFERENCES `brand` (`brand_id`),
-  ADD CONSTRAINT `shoe_category_id_foreign` FOREIGN KEY (`category_id`) REFERENCES `category` (`category_id`),
   ADD CONSTRAINT `shoe_gender_target_id_foreign` FOREIGN KEY (`gender_target_id`) REFERENCES `gender_target` (`gender_target_id`);
 
 ALTER TABLE `shoe_variant`

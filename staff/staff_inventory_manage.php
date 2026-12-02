@@ -44,13 +44,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($imagePath === null) {
             $shoeStmt = $conn->prepare(
                 "UPDATE shoe
-                SET brand_id = ?, category_id = ?, shoe_name = ?, gender_target_id = ?
+                SET brand_id = ?, shoe_name = ?, gender_target_id = ?
                  WHERE shoe_id = ?"
             );
             $shoeStmt->bind_param(
-                "iisii",
+                "isii",
                 $_POST['brand_id'],
-                $_POST['category_id'],
                 $_POST['shoe_name'],
                 $_POST['gender_target_id'],
                 $_POST['shoe_id']
@@ -58,13 +57,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $shoeStmt = $conn->prepare(
                 "UPDATE shoe
-                SET brand_id = ?, category_id = ?, shoe_name = ?, gender_target_id = ?, image_path = ?
+                SET brand_id = ?, shoe_name = ?, gender_target_id = ?, image_path = ?
                  WHERE shoe_id = ?"
             );
             $shoeStmt->bind_param(
-                "iisisi",
+                "isisi",
                 $_POST['brand_id'],
-                $_POST['category_id'],
                 $_POST['shoe_name'],
                 $_POST['gender_target_id'],
                 $imagePath,
@@ -133,7 +131,6 @@ $sql = "SELECT
             sv.status_id,
             sv.shoe_price,
             s.brand_id,
-            s.category_id,
             s.shoe_name,
             s.gender_target_id,
             s.image_path
@@ -153,7 +150,6 @@ if (!$shoe) {
 function options($conn, $table, $idColumn, $labelColumn) {
     $allowedTables = [
         'brand' => ['id' => 'brand_id', 'label' => 'brand_name'],
-        'category' => ['id' => 'category_id', 'label' => 'category_name'],
         'gender_target' => ['id' => 'gender_target_id', 'label' => 'gender'],
         'size' => ['id' => 'size_id', 'label' => 'size_uk'],
         'color' => ['id' => 'color_id', 'label' => 'color_name'],
@@ -169,7 +165,6 @@ function options($conn, $table, $idColumn, $labelColumn) {
 }
 
 $brands = options($conn, 'brand', 'brand_id', 'brand_name');
-$categories = options($conn, 'category', 'category_id', 'category_name');
 $genders = options($conn, 'gender_target', 'gender_target_id', 'gender');
 $sizes = options($conn, 'size', 'size_id', 'size_uk');
 $colors = options($conn, 'color', 'color_id', 'color_name');
@@ -231,15 +226,6 @@ $statuses = array_values(array_filter(
 
                 <label for="shoe_price">Variant Price (RM)</label>
                 <input id="shoe_price" type="number" name="shoe_price" value="<?= e($shoe['shoe_price']) ?>" step="0.01" min="0" required>
-
-                <label for="category_id">Category</label>
-                <select id="category_id" name="category_id" required>
-                    <?php foreach ($categories as $category): ?>
-                        <option value="<?= (int)$category['category_id'] ?>" <?= (int)$category['category_id'] === (int)$shoe['category_id'] ? 'selected' : '' ?>>
-                            <?= e($category['category_name']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
 
                 <label for="gender_target_id">Gender Target</label>
                 <select id="gender_target_id" name="gender_target_id" required>

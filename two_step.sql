@@ -78,26 +78,6 @@ CREATE TABLE `cart_items` (
 
 -- --------------------------------------------------------
 
---
--- Table structure for table `category`
---
-
-CREATE TABLE `category` (
-  `category_id` bigint NOT NULL,
-  `category_name` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
-  `category_description` text COLLATE utf8mb4_general_ci
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Dumping data for table `category`
---
-
-INSERT INTO `category` (`category_id`, `category_name`, `category_description`) VALUES
-(1, 'Sport Shoes', 'Sporty and suitable for either running nor jogging '),
-(2, 'Casual', 'Comfortable for everyday routines'),
-(3, 'Ballerina', 'Chic and stylish flat slip-ons'),
-(4, 'High Top', 'Trendy elevated platform sneakers');
-
 -- --------------------------------------------------------
 
 --
@@ -212,7 +192,6 @@ INSERT INTO `role` (`role_id`, `role_name`) VALUES
 CREATE TABLE `shoe` (
   `shoe_id` bigint NOT NULL,
   `brand_id` bigint NOT NULL,
-  `category_id` bigint NOT NULL,
   `shoe_name` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
   `description` varchar(255) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
   `gender_target_id` bigint NOT NULL,
@@ -223,14 +202,14 @@ CREATE TABLE `shoe` (
 -- Dumping data for table `shoe`
 --
 
-INSERT INTO `shoe` (`shoe_id`, `brand_id`, `category_id`, `shoe_name`, `description`, `gender_target_id`, `image_path`) VALUES
-(1, 4, 2, '530', 'New Balance 530', 3, 'images/silver_plate.png'),
-(2, 2, 1, 'Cream Cookie', 'Daily walk classic', 3, 'images/dream_cookie.png'),
-(3, 3, 2, 'Gazelle', 'Adidas Gazelle', 3, 'images/red_velvet.png'),
-(4, 1, 2, 'Speedcat OG', 'Puma Speedcat OG', 1, 'images/white_cat.png'),
-(7, 1, 3, 'Speedcat Ballet', 'Puma Speedcat Ballet', 1, 'images/blackpink_ballerina.png'),
-(8, 2, 4, 'Star White', 'High tall stars', 1, 'images/star_white.png'),
-(9, 1, 3, 'Dots Creamy', 'Pokadot Ballerina', 1, 'images/dots_creamy.png');
+INSERT INTO `shoe` (`shoe_id`, `brand_id`, `shoe_name`, `description`, `gender_target_id`, `image_path`) VALUES
+(1, 4, '530', 'New Balance 530', 3, 'images/silver_plate.png'),
+(2, 2, 'Cream Cookie', 'Daily walk classic', 3, 'images/dream_cookie.png'),
+(3, 3, 'Gazelle', 'Adidas Gazelle', 3, 'images/red_velvet.png'),
+(4, 1, 'Speedcat OG', 'Puma Speedcat OG', 1, 'images/white_cat.png'),
+(7, 1, 'Speedcat Ballet', 'Puma Speedcat Ballet', 1, 'images/blackpink_ballerina.png'),
+(8, 2, 'Star White', 'High tall stars', 1, 'images/star_white.png'),
+(9, 1, 'Dots Creamy', 'Pokadot Ballerina', 1, 'images/dots_creamy.png');
 
 -- --------------------------------------------------------
 
@@ -550,13 +529,6 @@ ALTER TABLE `cart_items`
   ADD KEY `cart_items_cart_id_foreign` (`cart_id`),
   ADD KEY `cart_items_shoe_variant_id_foreign` (`shoe_variant_id`);
 
---
--- Indexes for table `category`
---
-ALTER TABLE `category`
-  ADD PRIMARY KEY (`category_id`);
-
---
 -- Indexes for table `color`
 --
 ALTER TABLE `color`
@@ -595,7 +567,6 @@ ALTER TABLE `role`
 --
 ALTER TABLE `shoe`
   ADD PRIMARY KEY (`shoe_id`),
-  ADD KEY `shoe_category_id_foreign` (`category_id`),
   ADD KEY `shoe_brand_id_foreign` (`brand_id`),
   ADD KEY `shoe_gender_target_id_foreign` (`gender_target_id`);
 
@@ -651,13 +622,6 @@ ALTER TABLE `cart`
 ALTER TABLE `cart_items`
   MODIFY `cart_items_id` bigint NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
---
--- AUTO_INCREMENT for table `category`
---
-ALTER TABLE `category`
-  MODIFY `category_id` bigint NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
-
---
 -- AUTO_INCREMENT for table `color`
 --
 ALTER TABLE `color`
@@ -753,7 +717,6 @@ ALTER TABLE `order_details`
 --
 ALTER TABLE `shoe`
   ADD CONSTRAINT `shoe_brand_id_foreign` FOREIGN KEY (`brand_id`) REFERENCES `brand` (`brand_id`),
-  ADD CONSTRAINT `shoe_category_id_foreign` FOREIGN KEY (`category_id`) REFERENCES `category` (`category_id`),
   ADD CONSTRAINT `shoe_gender_target_id_foreign` FOREIGN KEY (`gender_target_id`) REFERENCES `gender_target` (`gender_target_id`);
 
 --
