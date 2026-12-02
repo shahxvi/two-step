@@ -82,7 +82,7 @@ while ($row = $shoe_result->fetch_assoc()) {
                 <div class="notice">Shoe details updated successfully.</div>
             <?php endif; ?>
             <?php if (isset($_GET['added']) && $_GET['added'] === '1'): ?>
-                <div class="notice">Shoe added successfully.</div>
+                <div class="notice">Shoe variant added successfully.</div>
             <?php endif; ?>
             <div class="inventory-heading">
                 <h2>Inventory</h2>

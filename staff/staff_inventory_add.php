@@ -106,11 +106,23 @@ $brands = load_options($conn, 'SELECT brand_id, brand_name FROM brand ORDER BY b
 $genders = load_options($conn, 'SELECT gender_target_id, gender FROM gender_target ORDER BY gender');
 $sizes = load_options($conn, 'SELECT size_id, size_uk FROM size ORDER BY size_uk');
 $colors = load_options($conn, 'SELECT color_id, color_name FROM color ORDER BY color_name');
+$shoeModels = load_options(
+    $conn,
+    'SELECT s.shoe_id, s.brand_id, s.shoe_name, s.gender_target_id
+     FROM shoe AS s
+     JOIN (
+         SELECT MIN(shoe_id) AS shoe_id
+         FROM shoe
+         GROUP BY brand_id, shoe_name
+     ) AS models ON models.shoe_id = s.shoe_id
+     ORDER BY s.shoe_name, s.brand_id'
+);
 
 $form = [
     'brand_id' => '',
     'new_brand_name' => '',
-    'shoe_name' => '',
+    'shoe_id' => '',
+    'new_shoe_name' => '',
     'gender_target_id' => '',
     'size_id' => '',
     'new_size_cm' => '',
@@ -130,6 +142,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $brandSelection = $form['brand_id'];
+    $shoeSelection = $form['shoe_id'];
     $genderTargetId = post_int('gender_target_id');
     $sizeSelection = $form['size_id'];
     $colorSelection = $form['color_id'];
@@ -140,18 +153,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $newSizeEu = post_int('new_size_eu');
     $priceValue = $_POST['shoe_price'] ?? null;
     $price = is_scalar($priceValue) ? filter_var($priceValue, FILTER_VALIDATE_FLOAT) : false;
-    $shoeName = $form['shoe_name'];
     $brandIsNew = $brandSelection === 'new';
+    $shoeIsNew = $shoeSelection === 'new';
     $sizeIsNew = $sizeSelection === 'new';
     $colorIsNew = $colorSelection === 'new';
 
     $brandId = filter_var($brandSelection, FILTER_VALIDATE_INT);
+    $shoeId = filter_var($shoeSelection, FILTER_VALIDATE_INT);
     $sizeId = filter_var($sizeSelection, FILTER_VALIDATE_INT);
     $colorId = filter_var($colorSelection, FILTER_VALIDATE_INT);
+
+    $selectedShoeModel = null;
+    if ($shoeId !== false && $shoeId > 0) {
+        foreach ($shoeModels as $shoeModel) {
+            if ((int)$shoeModel['shoe_id'] === $shoeId) {
+                $selectedShoeModel = $shoeModel;
+                break;
+            }
+        }
+    }
 
     $brandValid = $brandIsNew
         ? $form['new_brand_name'] !== '' && strlen($form['new_brand_name']) <= 255
         : $brandId !== false && $brandId > 0 && has_option($brands, 'brand_id', $brandId);
+    $shoeModelValid = $shoeIsNew
+        ? true
+        : !$brandIsNew && $selectedShoeModel !== null &&
+            (int)$selectedShoeModel['brand_id'] === (int)$brandId;
+    $shoeName = $shoeIsNew
+        ? $form['new_shoe_name']
+        : ($selectedShoeModel['shoe_name'] ?? '');
+    $shoeNameValid = $shoeName !== '' && strlen($shoeName) <= 255;
+    $genderValid = $shoeIsNew
+        ? $genderTargetId !== false && $genderTargetId > 0 &&
+            has_option($genders, 'gender_target_id', $genderTargetId)
+        : $selectedShoeModel !== null;
     $sizeValid = $sizeIsNew
         ? $newSizeCm !== false && $newSizeCm > 0 &&
             $newSizeUs !== false && $newSizeUs > 0 &&
@@ -163,16 +199,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         : $colorId !== false && $colorId > 0 && has_option($colors, 'color_id', $colorId);
 
     if (
-        $shoeName === '' ||
-        strlen($shoeName) > 255 ||
         !$brandValid ||
-        $genderTargetId === false || $genderTargetId < 1 || !has_option($genders, 'gender_target_id', $genderTargetId) ||
+        !$shoeModelValid ||
+        !$shoeNameValid ||
+        !$genderValid ||
         !$sizeValid ||
         !$colorValid ||
         $quantity === false || $quantity < 0 ||
         $price === false || $price < 0
     ) {
-        $message = 'Choose an existing option or provide valid details for each new brand, size, or color.';
+        $message = 'Choose a brand and shoe model, or provide valid details for a new one.';
     } else {
         $transactionStarted = false;
         $savedImagePath = null;
@@ -197,14 +233,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ? create_named_option($conn, 'color', $form['new_color_name'])
                 : (int)$colorId;
 
-            $shoeStmt = $conn->prepare(
-                'INSERT INTO shoe (brand_id, shoe_name, gender_target_id)
-                 VALUES (?, ?, ?)'
-            );
-            $shoeStmt->bind_param('isi', $brandId, $shoeName, $genderTargetId);
-            $shoeStmt->execute();
-            $shoeId = $conn->insert_id;
-            $shoeStmt->close();
+            if ($shoeIsNew) {
+                $duplicateStmt = $conn->prepare(
+                    'SELECT shoe_id FROM shoe WHERE brand_id = ? AND shoe_name = ? LIMIT 1'
+                );
+                $duplicateStmt->bind_param('is', $brandId, $shoeName);
+                $duplicateStmt->execute();
+                $existingModel = $duplicateStmt->get_result()->fetch_assoc();
+                $duplicateStmt->close();
+                if ($existingModel) {
+                    throw new RuntimeException(
+                        'That shoe model already exists for this brand. Select it from the Shoe Name list.'
+                    );
+                }
+
+                $shoeStmt = $conn->prepare(
+                    'INSERT INTO shoe (brand_id, shoe_name, gender_target_id)
+                     VALUES (?, ?, ?)'
+                );
+                $shoeStmt->bind_param('isi', $brandId, $shoeName, $genderTargetId);
+                $shoeStmt->execute();
+                $shoeId = $conn->insert_id;
+                $shoeStmt->close();
+            } else {
+                $shoeId = (int)$selectedShoeModel['shoe_id'];
+                $genderTargetId = (int)$selectedShoeModel['gender_target_id'];
+            }
 
             $statusId = $quantity > 0 ? 1 : 2;
             $variantStmt = $conn->prepare(
@@ -263,8 +317,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </header>
     <main>
         <div class="panel inventory-panel manage-panel">
-            <h2>Add a Shoe</h2>
-            <p>Add the shoe details and its first size/color variant.</p>
+            <h2>Add Shoe Inventory</h2>
+            <p>Select an existing model to add a size/color variant, or create a new model.</p>
 
             <?php if ($message !== ''): ?>
                 <div class="notice"><?= e($message) ?></div>
@@ -286,18 +340,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <input id="new_brand_name" type="text" name="new_brand_name" maxlength="255" value="<?= e($form['new_brand_name']) ?>" data-required-when-new>
                 </div>
 
-                <label for="shoe_name">Shoe Name</label>
-                <input id="shoe_name" type="text" name="shoe_name" maxlength="255" value="<?= e($form['shoe_name']) ?>" required>
-
-                <label for="gender_target_id">Gender Target</label>
-                <select id="gender_target_id" name="gender_target_id" required>
-                    <option value="">Select gender target</option>
-                    <?php foreach ($genders as $gender): ?>
-                        <option value="<?= (int)$gender['gender_target_id'] ?>" <?= (string)$gender['gender_target_id'] === $form['gender_target_id'] ? 'selected' : '' ?>>
-                            <?= e($gender['gender']) ?>
+                <label for="shoe_id">Shoe Name</label>
+                <select id="shoe_id" name="shoe_id" required>
+                    <option value="">Select a shoe model</option>
+                    <?php foreach ($shoeModels as $shoeModel): ?>
+                        <option
+                            value="<?= (int)$shoeModel['shoe_id'] ?>"
+                            data-brand-id="<?= (int)$shoeModel['brand_id'] ?>"
+                            <?= (string)$shoeModel['shoe_id'] === $form['shoe_id'] ? 'selected' : '' ?>
+                        >
+                            <?= e($shoeModel['shoe_name']) ?>
                         </option>
                     <?php endforeach; ?>
+                    <option value="new" <?= $form['shoe_id'] === 'new' ? 'selected' : '' ?>>Add new shoe model...</option>
                 </select>
+                <div id="new-shoe-fields" class="new-option-fields" hidden>
+                    <label for="new_shoe_name">New Shoe Name</label>
+                    <input id="new_shoe_name" type="text" name="new_shoe_name" maxlength="255" value="<?= e($form['new_shoe_name']) ?>" data-required-when-new>
+                </div>
+
+                <div id="gender-target-fields" class="new-option-fields" hidden>
+                    <label for="gender_target_id">Gender Target</label>
+                    <select id="gender_target_id" name="gender_target_id">
+                        <option value="">Select gender target</option>
+                        <?php foreach ($genders as $gender): ?>
+                            <option value="<?= (int)$gender['gender_target_id'] ?>" <?= (string)$gender['gender_target_id'] === $form['gender_target_id'] ? 'selected' : '' ?>>
+                                <?= e($gender['gender']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
 
                 <label for="size_id">Size (UK)</label>
                 <select id="size_id" name="size_id" required data-new-fields="new-size-fields">
@@ -345,7 +417,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <input id="image" type="file" name="image" accept="image/jpeg,image/png,image/gif,image/webp">
 
                 <div class="form-actions">
-                    <button type="submit" class="save-btn">Add Shoe</button>
+                    <button type="submit" class="save-btn">Add Variant</button>
                     <a href="staff/staff_inventory.php" class="cancel-btn">Cancel</a>
                 </div>
             </form>
@@ -365,6 +437,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             select.addEventListener('change', updateFields);
             updateFields();
         });
+    </script>
+    <script>
+        const brandSelect = document.getElementById('brand_id');
+        const shoeModelSelect = document.getElementById('shoe_id');
+        const newShoeFields = document.getElementById('new-shoe-fields');
+        const genderTargetFields = document.getElementById('gender-target-fields');
+        const genderTargetSelect = document.getElementById('gender_target_id');
+
+        function updateShoeModelFields(resetSelection) {
+            const brandId = brandSelect.value;
+
+            Array.from(shoeModelSelect.options).forEach((option) => {
+                if (!option.dataset.brandId) return;
+                option.hidden = brandId === 'new' || option.dataset.brandId !== brandId;
+                option.disabled = option.hidden;
+            });
+
+            if (brandId === 'new') {
+                shoeModelSelect.value = 'new';
+            } else if (resetSelection) {
+                const selectedOption = shoeModelSelect.selectedOptions[0];
+                if (selectedOption?.dataset.brandId && selectedOption.dataset.brandId !== brandId) {
+                    shoeModelSelect.value = '';
+                }
+            }
+
+            const isNewShoe = shoeModelSelect.value === 'new';
+            newShoeFields.hidden = !isNewShoe;
+            genderTargetFields.hidden = !isNewShoe;
+            newShoeFields.querySelectorAll('[data-required-when-new]').forEach((input) => {
+                input.required = isNewShoe;
+            });
+            genderTargetSelect.required = isNewShoe;
+        }
+
+        brandSelect.addEventListener('change', () => updateShoeModelFields(true));
+        shoeModelSelect.addEventListener('change', () => updateShoeModelFields(false));
+        updateShoeModelFields(false);
     </script>
 </body>
 </html>
