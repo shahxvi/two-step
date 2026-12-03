@@ -438,3 +438,40 @@ main {
         grid-column: auto;
     }
 }
+
+/* Buttons row: Mark as completed on the left, Cancel order on the right */
+.order-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+}
+
+.order-actions form {
+    margin: 0;
+}
+
+/* Re-justified table columns: Shoe is left-aligned, the rest are centered */
+.order-details-table th:nth-child(n+2),
+.order-details-table td:nth-child(n+2) {
+    text-align: center;
+}
+
+.order-details-table th:nth-child(1) { width: 40%; }
+.order-details-table th:nth-child(2) { width: 18%; }
+.order-details-table th:nth-child(3) { width: 14%; }
+.order-details-table th:nth-child(4) { width: 10%; }
+.order-details-table th:nth-child(5) { width: 18%; }
+
+/* Status badge for past orders */
+.order-status-badge {
+    display: inline-block;
+    width: fit-content;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    color: #fff;
+}
+.status-completed { background: #3f7d3a; }
+.status-cancelled { background: #b04030; }

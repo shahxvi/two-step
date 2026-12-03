@@ -2,8 +2,8 @@
 // PHP MySQLi Object-Oriented Connection
 $servername = "localhost";
 $username = "root";
-$password = "482377";
-$dbname = "two_step_clean";
+$password = "";
+$dbname = "two_step";
 
 // Create connection
 $conn = mysqli_connect($servername, $username, $password, $dbname);
