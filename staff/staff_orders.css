@@ -473,5 +473,23 @@ main {
     font-weight: bold;
     color: #fff;
 }
-.status-completed { background: #3f7d3a; }
-.status-cancelled { background: #b04030; }
+.status-completed { 
+    padding: 4px 9px;
+    border-radius: 20px;
+    background: #e9e4df;
+    color: #4a423b;
+    font-size: 11px;
+    font-weight: 700;
+    background: #e8f5e9;
+    color: #1b5e20;
+}
+.status-cancelled {
+    padding: 4px 9px;
+    border-radius: 20px;
+    background: #e9e4df;
+    color: #4a423b;
+    font-size: 11px;
+    font-weight: 700;
+    background: #fdecec;
+    color: #9b1c1c;
+}
