@@ -393,8 +393,8 @@ function checkout_e($value): string
                         <p>No items were found for this order.</p>
                     <?php endif; ?>
                     <div class="receipt-actions no-print">
-                        <a href="customer/browse.php" class="receipt-btn">Continue Shopping</a>
                         <button id="print-receipt" class="receipt-btn" type="button">Print Receipt</button>
+                        <a href="customer/browse.php" class="receipt-btn">Continue Shopping</a>
                     </div>
                 <?php elseif (!$isReceipt && $cartData): ?>
                     <p>Review your items before placing the order. Stock is confirmed when you place it.</p>
