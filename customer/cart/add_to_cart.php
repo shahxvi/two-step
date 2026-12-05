@@ -54,47 +54,44 @@ try {
         exit;
     }
 
+    $cart = $conn->prepare(
+        'INSERT INTO cart (user_id) VALUES (?)
+         ON DUPLICATE KEY UPDATE cart_id = LAST_INSERT_ID(cart_id)'
+    );
+    $cart->bind_param('i', $userId);
+    $cart->execute();
+    $cartId = (int)$conn->insert_id;
+    $cart->close();
+
     $check = $conn->prepare(
-        'SELECT cart_id, quantity FROM cart
-         WHERE user_id = ? AND shoe_variant_id = ?
-         ORDER BY cart_id
+        'SELECT cart_items_id, quantity FROM cart_items
+         WHERE cart_id = ? AND shoe_variant_id = ?
          FOR UPDATE'
     );
-    $check->bind_param('ii', $userId, $shoeVariantId);
+    $check->bind_param('ii', $cartId, $shoeVariantId);
     $check->execute();
-    $cartRows = $check->get_result()->fetch_all(MYSQLI_ASSOC);
+    $cartItem = $check->get_result()->fetch_assoc();
     $check->close();
 
-    $cartQuantity = array_sum(array_map(
-        static fn(array $row): int => (int)$row['quantity'],
-        $cartRows
-    ));
+    $cartQuantity = (int)($cartItem['quantity'] ?? 0);
     if ($cartQuantity >= (int)$variantData['quantity']) {
         $conn->rollback();
         header('Location: /two-step/customer/cart/cart.php?error=stock_limit');
         exit;
     }
 
-    if ($cartRows) {
-        $primaryCartId = (int)$cartRows[0]['cart_id'];
-        $newQuantity = $cartQuantity + 1;
-        $update = $conn->prepare('UPDATE cart SET shoe_id = ?, quantity = ? WHERE cart_id = ? AND user_id = ?');
-        $update->bind_param('iiii', $variantData['shoe_id'], $newQuantity, $primaryCartId, $userId);
+    if ($cartItem) {
+        $update = $conn->prepare(
+            'UPDATE cart_items SET quantity = quantity + 1 WHERE cart_items_id = ?'
+        );
+        $update->bind_param('i', $cartItem['cart_items_id']);
         $update->execute();
         $update->close();
-
-        $removeDuplicates = $conn->prepare(
-            'DELETE FROM cart WHERE user_id = ? AND shoe_variant_id = ? AND cart_id <> ?'
-        );
-        $removeDuplicates->bind_param('iii', $userId, $shoeVariantId, $primaryCartId);
-        $removeDuplicates->execute();
-        $removeDuplicates->close();
     } else {
-        $quantity = 1;
         $insert = $conn->prepare(
-            'INSERT INTO cart (shoe_id, shoe_variant_id, user_id, quantity) VALUES (?, ?, ?, ?)'
+            'INSERT INTO cart_items (cart_id, shoe_variant_id, quantity) VALUES (?, ?, 1)'
         );
-        $insert->bind_param('iiii', $variantData['shoe_id'], $shoeVariantId, $userId, $quantity);
+        $insert->bind_param('ii', $cartId, $shoeVariantId);
         $insert->execute();
         $insert->close();
     }

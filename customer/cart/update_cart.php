@@ -48,30 +48,30 @@ try {
     $variant->close();
 
     $check = $conn->prepare(
-        'SELECT cart_id, quantity FROM cart
-         WHERE user_id = ? AND shoe_variant_id = ?
-         ORDER BY cart_id
+        'SELECT cart_items.cart_items_id, cart_items.quantity
+         FROM cart_items
+         JOIN cart ON cart_items.cart_id = cart.cart_id
+         WHERE cart.user_id = ? AND cart_items.shoe_variant_id = ?
          FOR UPDATE'
     );
     $check->bind_param('ii', $userId, $shoeVariantId);
     $check->execute();
-    $cartRows = $check->get_result()->fetch_all(MYSQLI_ASSOC);
+    $cartItem = $check->get_result()->fetch_assoc();
     $check->close();
 
     if ($action === 'remove') {
-        $delete = $conn->prepare('DELETE FROM cart WHERE user_id = ? AND shoe_variant_id = ?');
-        $delete->bind_param('ii', $userId, $shoeVariantId);
-        $delete->execute();
-        $delete->close();
-    } elseif (!$variantData || !$cartRows) {
+        if ($cartItem) {
+            $delete = $conn->prepare('DELETE FROM cart_items WHERE cart_items_id = ?');
+            $delete->bind_param('i', $cartItem['cart_items_id']);
+            $delete->execute();
+            $delete->close();
+        }
+    } elseif (!$variantData || !$cartItem) {
         $conn->rollback();
         header('Location: /two-step/customer/cart/cart.php?error=stock_limit');
         exit;
     } else {
-        $cartQuantity = array_sum(array_map(
-            static fn(array $row): int => (int)$row['quantity'],
-            $cartRows
-        ));
+        $cartQuantity = (int)$cartItem['quantity'];
 
         if (
             $action === 'add' &&
@@ -83,27 +83,19 @@ try {
             exit;
         }
 
-        $primaryCartId = (int)$cartRows[0]['cart_id'];
         $newQuantity = $action === 'add' ? $cartQuantity + 1 : $cartQuantity - 1;
         if ($newQuantity < 1) {
-            $delete = $conn->prepare('DELETE FROM cart WHERE user_id = ? AND shoe_variant_id = ?');
-            $delete->bind_param('ii', $userId, $shoeVariantId);
+            $delete = $conn->prepare('DELETE FROM cart_items WHERE cart_items_id = ?');
+            $delete->bind_param('i', $cartItem['cart_items_id']);
             $delete->execute();
             $delete->close();
         } else {
             $update = $conn->prepare(
-                'UPDATE cart SET shoe_id = ?, quantity = ? WHERE cart_id = ? AND user_id = ?'
+                'UPDATE cart_items SET quantity = ? WHERE cart_items_id = ?'
             );
-            $update->bind_param('iiii', $variantData['shoe_id'], $newQuantity, $primaryCartId, $userId);
+            $update->bind_param('ii', $newQuantity, $cartItem['cart_items_id']);
             $update->execute();
             $update->close();
-
-            $removeDuplicates = $conn->prepare(
-                'DELETE FROM cart WHERE user_id = ? AND shoe_variant_id = ? AND cart_id <> ?'
-            );
-            $removeDuplicates->bind_param('iii', $userId, $shoeVariantId, $primaryCartId);
-            $removeDuplicates->execute();
-            $removeDuplicates->close();
         }
     }
 

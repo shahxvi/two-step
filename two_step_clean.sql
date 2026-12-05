@@ -19,20 +19,18 @@ CREATE TABLE `brand` (
 
 CREATE TABLE `cart` (
   `cart_id` bigint(20) NOT NULL AUTO_INCREMENT,
-  `shoe_id` bigint(20) NOT NULL,
-  `shoe_variant_id` int(11) NOT NULL,
   `user_id` bigint(20) NOT NULL,
-  `quantity` int(11) NOT NULL DEFAULT 1,
   PRIMARY KEY (`cart_id`),
-  KEY `cart_user_id_foreign` (`user_id`)
+  UNIQUE KEY `cart_user_id_unique` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE `cart_items` (
   `cart_items_id` bigint(20) NOT NULL AUTO_INCREMENT,
   `cart_id` bigint(20) NOT NULL,
   `shoe_variant_id` bigint(20) NOT NULL,
+  `quantity` int(11) NOT NULL DEFAULT 1,
   PRIMARY KEY (`cart_items_id`),
-  KEY `cart_items_cart_id_foreign` (`cart_id`),
+  UNIQUE KEY `cart_items_cart_variant_unique` (`cart_id`,`shoe_variant_id`),
   KEY `cart_items_shoe_variant_id_foreign` (`shoe_variant_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 

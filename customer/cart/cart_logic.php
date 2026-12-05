@@ -13,10 +13,11 @@ $cart_data = [];
 
 $user_id = (int)$_SESSION['user_id'];
 
-$sql = "SELECT cart.cart_id, cart.shoe_variant_id, cart.quantity, shoe.shoe_name, shoe_variant.image_path,
+$sql = "SELECT cart.cart_id, cart_items.shoe_variant_id, cart_items.quantity, shoe.shoe_name, shoe_variant.image_path,
                shoe_variant.shoe_price, size.size_uk, color.color_name
         FROM cart
-        JOIN shoe_variant ON cart.shoe_variant_id = shoe_variant.shoe_variant_id
+        JOIN cart_items ON cart.cart_id = cart_items.cart_id
+        JOIN shoe_variant ON cart_items.shoe_variant_id = shoe_variant.shoe_variant_id
         JOIN shoe ON shoe_variant.shoe_id = shoe.shoe_id
         JOIN size ON shoe_variant.size_id = size.size_id
         JOIN color ON shoe_variant.color_id = color.color_id

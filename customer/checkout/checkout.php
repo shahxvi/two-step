@@ -55,10 +55,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $transactionStarted = true;
 
             $cartQuery = $conn->prepare(
-                'SELECT c.cart_id, c.shoe_variant_id, c.quantity, sv.shoe_id,
+                'SELECT c.cart_id, ci.shoe_variant_id, ci.quantity, sv.shoe_id,
                         sv.quantity AS stock_quantity, sv.status_id
                  FROM cart AS c
-                 JOIN shoe_variant AS sv ON sv.shoe_variant_id = c.shoe_variant_id
+                 JOIN cart_items AS ci ON ci.cart_id = c.cart_id
+                 JOIN shoe_variant AS sv ON sv.shoe_variant_id = ci.shoe_variant_id
                  WHERE c.user_id = ?
                  ORDER BY sv.shoe_variant_id, c.cart_id
                  FOR UPDATE'
@@ -151,8 +152,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stockUpdate->close();
             $outOfStockUpdate->close();
 
-            $clearCart = $conn->prepare('DELETE FROM cart WHERE user_id = ?');
-            $clearCart->bind_param('i', $userId);
+            $cartId = (int)$cartRows[0]['cart_id'];
+            $clearCart = $conn->prepare('DELETE FROM cart_items WHERE cart_id = ?');
+            $clearCart->bind_param('i', $cartId);
             $clearCart->execute();
             $clearCart->close();
 
@@ -262,17 +264,18 @@ if ($isReceipt) {
     }
 } else {
     $cartQuery = $conn->prepare(
-        'SELECT c.shoe_variant_id, SUM(c.quantity) AS quantity,
+        'SELECT ci.shoe_variant_id, SUM(ci.quantity) AS quantity,
                 s.shoe_name AS name, sv.shoe_price AS price,
                 sz.size_uk, cl.color_name
          FROM cart AS c
-         JOIN shoe_variant AS sv ON sv.shoe_variant_id = c.shoe_variant_id
+         JOIN cart_items AS ci ON ci.cart_id = c.cart_id
+         JOIN shoe_variant AS sv ON sv.shoe_variant_id = ci.shoe_variant_id
          JOIN shoe AS s ON s.shoe_id = sv.shoe_id
          JOIN size AS sz ON sz.size_id = sv.size_id
          JOIN color AS cl ON cl.color_id = sv.color_id
          WHERE c.user_id = ?
-         GROUP BY c.shoe_variant_id, s.shoe_name, sv.shoe_price, sz.size_uk, cl.color_name
-         ORDER BY c.shoe_variant_id'
+         GROUP BY ci.shoe_variant_id, s.shoe_name, sv.shoe_price, sz.size_uk, cl.color_name
+         ORDER BY ci.shoe_variant_id'
     );
     $cartQuery->bind_param('i', $userId);
     $cartQuery->execute();

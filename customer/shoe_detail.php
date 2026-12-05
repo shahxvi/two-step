@@ -7,9 +7,31 @@ if (!isset($_SESSION['cart_csrf_token'])) {
 }
 require_once __DIR__ . '/../config/db.php';
 
+$unread_order_notifs = 0;
+if (isset($_SESSION['user_id'])) {
+    $user_id = (int)$_SESSION['user_id'];
+    $stmt_nav_notif = $conn->prepare(
+        "SELECT COUNT(*) AS cnt
+         FROM `customer_order`
+         WHERE user_id = ? AND cancelled_by_staff = 1 AND staff_cancel_notified = 0"
+    );
+    if ($stmt_nav_notif) {
+        $stmt_nav_notif->bind_param("i", $user_id);
+        $stmt_nav_notif->execute();
+        $nav_row = $stmt_nav_notif->get_result()->fetch_assoc();
+        $unread_order_notifs = (int)($nav_row['cnt'] ?? 0);
+        $stmt_nav_notif->close();
+    }
+}
+
 $shoe_id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 
-$stmt_shoe = $conn->prepare("SELECT * FROM shoe WHERE shoe_id = ?");
+$stmt_shoe = $conn->prepare(
+    "SELECT shoe.*, brand.brand_name
+     FROM shoe
+     JOIN brand ON brand.brand_id = shoe.brand_id
+     WHERE shoe.shoe_id = ?"
+);
 $stmt_shoe->bind_param("i", $shoe_id);
 $stmt_shoe->execute();
 $shoe = $stmt_shoe->get_result()->fetch_assoc();
@@ -66,6 +88,13 @@ $stmt_var->close();
             <a href="customer/browse.php"><img src="images/logo.png" alt="2 Step Sneakers Logo" class="logo"></a>
         </div>
         <nav>
+            <a href="customer/account.php"><strong>My Account</strong></a> |
+            <a href="customer/orders.php" class="nav-orders-link">
+                <strong>Orders</strong>
+                <?php if ($unread_order_notifs > 0): ?>
+                    <span class="nav-notif-badge" aria-label="<?= $unread_order_notifs ?> unread notifications"><?= $unread_order_notifs ?></span>
+                <?php endif; ?>
+            </a> |
             <a href="customer/browse.php"><strong>Browse</strong></a> |
             <a href="customer/cart/cart.php"><strong>Cart</strong></a> |
             <a href="auth/logout.php"><strong>Logout</strong></a>
@@ -82,6 +111,7 @@ $stmt_var->close();
                     src="<?= htmlspecialchars($variants[0]['image_path'] ?? 'images/logo.png', ENT_QUOTES, 'UTF-8') ?>"
                     alt="<?= htmlspecialchars($shoe['shoe_name'], ENT_QUOTES, 'UTF-8') ?>"
                 >
+                <p class="shoe-detail-brand"><?= htmlspecialchars($shoe['brand_name'], ENT_QUOTES, 'UTF-8') ?></p>
                 <h1 id="shoe-name"><?= htmlspecialchars($shoe['shoe_name'], ENT_QUOTES, 'UTF-8') ?></h1>
                 <p class="shoe-description"><?= htmlspecialchars($shoe['description'] ?? '', ENT_QUOTES, 'UTF-8') ?></p>
             </section>

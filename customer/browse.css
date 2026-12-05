@@ -225,8 +225,15 @@ header {
     object-position: center;
 }
 
+.shoe-detail-brand {
+    margin: 18px 0 0;
+    color: #62574f;
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
 .shoe-overview h1 {
-    margin: 22px 0 8px;
+    margin: 4px 0 8px;
     color: #302923;
     font-size: clamp(1.6rem, 3vw, 2.2rem);
 }

@@ -53,10 +53,7 @@ INSERT INTO `brand` (`brand_id`, `brand_name`, `brand_country`) VALUES
 
 CREATE TABLE `cart` (
   `cart_id` bigint(20) NOT NULL,
-  `shoe_id` bigint(20) NOT NULL,
-  `shoe_variant_id` int(11) NOT NULL,
-  `user_id` bigint(20) NOT NULL,
-  `quantity` int(11) NOT NULL DEFAULT 1
+  `user_id` bigint(20) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -68,7 +65,8 @@ CREATE TABLE `cart` (
 CREATE TABLE `cart_items` (
   `cart_items_id` bigint(20) NOT NULL,
   `cart_id` bigint(20) NOT NULL,
-  `shoe_variant_id` bigint(20) NOT NULL
+  `shoe_variant_id` bigint(20) NOT NULL,
+  `quantity` int(11) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -366,14 +364,14 @@ ALTER TABLE `brand`
 --
 ALTER TABLE `cart`
   ADD PRIMARY KEY (`cart_id`),
-  ADD KEY `cart_user_id_foreign` (`user_id`);
+  ADD UNIQUE KEY `cart_user_id_unique` (`user_id`);
 
 --
 -- Indexes for table `cart_items`
 --
 ALTER TABLE `cart_items`
   ADD PRIMARY KEY (`cart_items_id`),
-  ADD KEY `cart_items_cart_id_foreign` (`cart_id`),
+  ADD UNIQUE KEY `cart_items_cart_variant_unique` (`cart_id`,`shoe_variant_id`),
   ADD KEY `cart_items_shoe_variant_id_foreign` (`shoe_variant_id`);
 
 --
