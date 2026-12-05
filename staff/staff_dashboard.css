@@ -41,7 +41,7 @@ main {
     box-sizing: border-box;
     border: 1px solid rgba(255, 255, 255, 0.6);
     border-radius: 14px;
-    background: #eae7e2;
+    background: #fff;
     box-shadow: 0 8px 26px rgba(48, 39, 31, 0.12);
 }
 

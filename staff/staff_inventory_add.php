@@ -136,6 +136,19 @@ $form = [
 ];
 $message = '';
 
+if (isset($_SESSION['staff_inventory_add_message'])) {
+    $message = (string)$_SESSION['staff_inventory_add_message'];
+    unset($_SESSION['staff_inventory_add_message']);
+}
+if (isset($_SESSION['staff_inventory_add_form']) && is_array($_SESSION['staff_inventory_add_form'])) {
+    foreach (['brand_id', 'shoe_id'] as $key) {
+        if (isset($_SESSION['staff_inventory_add_form'][$key]) && is_string($_SESSION['staff_inventory_add_form'][$key])) {
+            $form[$key] = $_SESSION['staff_inventory_add_form'][$key];
+        }
+    }
+    unset($_SESSION['staff_inventory_add_form']);
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     foreach (array_keys($form) as $key) {
         $form[$key] = post_string($key);
@@ -290,7 +303,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $variantStmt->close();
 
             $conn->commit();
-            header('Location: /two-step/staff/staff_inventory.php?added=1');
+            $_SESSION['staff_inventory_add_message'] = 'Variant added successfully.';
+            $_SESSION['staff_inventory_add_form'] = [
+                'brand_id' => (string)$brandId,
+                'shoe_id' => (string)$shoeId,
+            ];
+            header('Location: /two-step/staff/staff_inventory_add.php');
             exit;
         } catch (RuntimeException $ex) {
             if ($transactionStarted) {
@@ -320,7 +338,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <title>Add Shoe Inventory</title>
     <base href="/two-step/">
     <link rel="icon" type="image/png" href="images/logo.png">
-    <link rel="stylesheet" href="staff/staff_inventory.css">
+    <link rel="stylesheet" href="staff/staff_inventory.css?v=2">
     <link rel="stylesheet" href="site-nav.css">
 </head>
 <body>
@@ -394,10 +412,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <label for="size_id">Size (UK)</label>
                 <select id="size_id" name="size_id" required data-new-fields="new-size-fields">
-                    <option value="">Select size</option>
+                    <option value="">Select Size</option>
                     <?php foreach ($sizes as $size): ?>
                         <option value="<?= (int)$size['size_id'] ?>" <?= (string)$size['size_id'] === $form['size_id'] ? 'selected' : '' ?>>
-                            UK <?= e($size['size_uk']) ?>
+                            <?= e($size['size_uk']) ?>
                         </option>
                     <?php endforeach; ?>
                     <option value="new" <?= $form['size_id'] === 'new' ? 'selected' : '' ?>>Add new size...</option>

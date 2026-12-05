@@ -258,6 +258,21 @@ foreach ($orders as $oid => &$order_entry) {
     $customer_order_num = $total_user_orders - $order_number_offset;
     $order_entry['customer_order_num'] = $customer_order_num;
     $order_number_offset++;
+    $order_entry['total_quantity'] = array_sum(array_map(
+        static fn (array $item): int => (int) $item['quantity'],
+        $order_entry['items']
+    ));
+    $order_entry['items_preview'] = implode(', ', array_unique(array_map(
+        static fn (array $item): string => $item['shoe_name'],
+        $order_entry['items']
+    )));
+    $order_entry['search_text'] = implode(' ', array_merge(
+        ['Order ' . $customer_order_num, $order_entry['status'], $order_entry['items_preview']],
+        array_map(
+            static fn (array $item): string => $item['size_label'] . ' ' . $item['color_name'],
+            $order_entry['items']
+        )
+    ));
 
     if ($order_entry['cancelled_by_staff'] === 1 && $order_entry['staff_cancel_notified'] === 0) {
         $unread_order_notifications[] = [
@@ -279,6 +294,12 @@ unset($order_entry);
 
 $unread_notif_count = count($unread_order_notifications);
 $active_popup_notice = $unread_order_notifications[0] ?? null;
+$current_orders = array_filter($orders, static fn (array $order): bool => $order['is_pending']);
+$past_orders = array_filter($orders, static fn (array $order): bool => !$order['is_pending']);
+$order_sections = [
+    ['title' => 'Current Orders', 'orders' => $current_orders, 'empty_message' => 'No current orders.'],
+    ['title' => 'Past Orders', 'orders' => $past_orders, 'empty_message' => 'No past orders yet.'],
+];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -291,7 +312,8 @@ $active_popup_notice = $unread_order_notifications[0] ?? null;
     <link rel="stylesheet" href="customer/browse.css">
     <link rel="stylesheet" href="site-nav.css">
     <link rel="stylesheet" href="customer/account.css?v=2">
-    <link rel="stylesheet" href="customer/orders.css?v=2">
+    <link rel="stylesheet" href="staff/staff_orders.css?v=2">
+    <link rel="stylesheet" href="customer/orders.css?v=4">
     <link rel="stylesheet" href="customer/orders_notif.css">
 </head>
 <body>
@@ -326,92 +348,116 @@ $active_popup_notice = $unread_order_notifications[0] ?? null;
             </p>
         <?php endif; ?>
 
-        <!-- ================= PAST ORDERS ================= -->
-        <section class="account-card orders-card" aria-labelledby="orders-title">
-            <div class="account-heading orders-heading">
-                <div>
-                    <p class="eyebrow">Your purchases</p>
-                    <h1 id="orders-title">Past Orders</h1>
-                </div>
-                <?php if (!empty($orders)): ?>
-                    <span class="order-count"><?= count($orders) ?> <?= count($orders) === 1 ? 'order' : 'orders' ?></span>
-                <?php endif; ?>
-            </div>
-
-            <?php if (empty($orders)): ?>
-                <div class="empty-orders">
-                    <p>You haven't placed any orders yet.</p>
-                    <a class="browse-button" href="customer/browse.php">Browse Sneakers</a>
-                </div>
-            <?php else: ?>
-                <div class="order-list">
-                    <?php foreach ($orders as $order): ?>
-                        <details class="order-accordion">
-                            <summary class="order-header">
-                                <div class="order-info">
-                                    <strong>Order #<?= htmlspecialchars((string)$order['customer_order_num'], ENT_QUOTES, 'UTF-8') ?></strong>
-                                    <span class="order-date">
-                                        <?= date('d M Y, h:i A', strtotime($order['order_date'])) ?>
-                                    </span>
-                                </div>
-                                <div class="order-meta">
-                                    <span class="status-badge status-<?= htmlspecialchars((string) preg_replace('/[^a-z0-9_-]+/', '-', strtolower($order['status'])), ENT_QUOTES, 'UTF-8') ?>">
-                                        <?= htmlspecialchars($order['status'], ENT_QUOTES, 'UTF-8') ?>
-                                    </span>
-                                    <strong>RM <?= number_format((float)$order['total_amount'], 2) ?></strong>
-                                    <span class="chevron">▼</span>
-                                </div>
-                            </summary>
-
-                            <div class="order-body">
-                                <table class="order-items-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Sneaker</th>
-                                            <th>Variant</th>
-                                            <th>Qty</th>
-                                            <th class="subtotal-heading">Subtotal</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php foreach ($order['items'] as $item): ?>
-                                            <tr>
-                                                <td>
-                                                    <div class="shoe-cell">
-                                                        <?php if (!empty($item['image_path'])): ?>
-                                                            <img src="<?= htmlspecialchars($item['image_path'], ENT_QUOTES, 'UTF-8') ?>"
-                                                                 alt="<?= htmlspecialchars($item['shoe_name'], ENT_QUOTES, 'UTF-8') ?>"
-                                                                 class="shoe-thumb">
-                                                        <?php endif; ?>
-                                                        <span><?= htmlspecialchars($item['shoe_name'], ENT_QUOTES, 'UTF-8') ?></span>
-                                                    </div>
-                                                </td>
-                                                <td><?= htmlspecialchars((string)$item['size_label'], ENT_QUOTES, 'UTF-8') ?> / <?= htmlspecialchars((string)$item['color_name'], ENT_QUOTES, 'UTF-8') ?></td>
-                                                <td><?= (int)$item['quantity'] ?></td>
-                                                <td class="subtotal-cell">
-                                                    RM <?= number_format((float)$item['price'] * (int)$item['quantity'], 2) ?>
-                                                </td>
-                                            </tr>
-                                        <?php endforeach; ?>
-                                    </tbody>
-                                </table>
-
-                                <?php if (!$order['is_cancelled'] && !$order['is_completed'] && $order['is_pending'] && $cancelled_status_id !== null): ?>
-                                    <div class="order-actions">
-                                        <form method="POST" onsubmit="return confirm('Are you sure you want to cancel Order #<?= (int) $order['customer_order_num'] ?>?');">
-                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
-                                            <input type="hidden" name="action" value="cancel_order">
-                                            <input type="hidden" name="order_id" value="<?= (int) $order['order_id'] ?>">
-                                            <button type="submit" class="cancel-order-button">Cancel Order</button>
-                                        </form>
-                                    </div>
-                                <?php endif; ?>
+        <div id="order-groups">
+            <?php foreach ($order_sections as $section_index => $section): ?>
+                <section class="panel orders-panel">
+                    <div class="orders-heading">
+                        <h2><?= htmlspecialchars($section['title'], ENT_QUOTES, 'UTF-8') ?></h2>
+                        <?php if ($section_index === 0): ?>
+                            <div class="orders-toolbar">
+                                <label class="visually-hidden" for="orders-search">Search orders by number, status, shoe, size, or color</label>
+                                <input
+                                    id="orders-search"
+                                    class="orders-search"
+                                    type="search"
+                                    placeholder="Search order number, shoe, size, or color..."
+                                    aria-controls="order-groups"
+                                >
+                                <p id="orders-search-status" class="orders-search-status" role="status" aria-live="polite"></p>
                             </div>
-                        </details>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
-        </section>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="order-groups">
+                        <?php if ($section['orders']): ?>
+                            <?php foreach ($section['orders'] as $order): ?>
+                                <?php
+                                $statusClass = preg_replace('/[^a-z0-9_-]+/', '-', strtolower($order['status']));
+                                $confirmMessage = 'Cancel Order #' . (int) $order['customer_order_num'] . '?';
+                                ?>
+                                <details
+                                    class="order-group"
+                                    data-search="<?= htmlspecialchars($order['search_text'], ENT_QUOTES, 'UTF-8') ?>"
+                                >
+                                    <summary class="order-group-summary">
+                                        <span class="order-summary-info">
+                                            <span class="order-reference">Order #<?= (int) $order['customer_order_num'] ?></span>
+                                            <strong class="order-customer"><?= htmlspecialchars($order['items_preview'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                            <span class="order-items-preview"><?= count($order['items']) ?> <?= count($order['items']) === 1 ? 'line item' : 'line items' ?></span>
+                                            <span class="order-date-preview">Placed <?= date('d M Y, h:i A', strtotime($order['order_date'])) ?></span>
+                                            <span class="order-status-badge status-<?= htmlspecialchars($statusClass, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($order['status'], ENT_QUOTES, 'UTF-8') ?></span>
+                                        </span>
+                                        <span class="order-summary-stats">
+                                            <span class="order-total">RM<?= number_format((float) $order['total_amount'], 2) ?></span>
+                                            <span class="order-quantity"><?= (int) $order['total_quantity'] ?> <?= (int) $order['total_quantity'] === 1 ? 'item' : 'items' ?></span>
+                                        </span>
+                                        <span class="order-chevron" aria-hidden="true">▼</span>
+                                    </summary>
+
+                                    <div class="order-content">
+                                        <section class="order-items-detail" aria-labelledby="order-items-<?= (int) $order['order_id'] ?>">
+                                            <h3 id="order-items-<?= (int) $order['order_id'] ?>">Order Items</h3>
+                                            <div class="order-items-scroll">
+                                                <table class="order-details-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Shoe</th>
+                                                            <th>Variant</th>
+                                                            <th>Price (RM)</th>
+                                                            <th>Qty</th>
+                                                            <th>Subtotal (RM)</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <?php foreach ($order['items'] as $item): ?>
+                                                            <tr>
+                                                                <td>
+                                                                    <div class="order-shoe">
+                                                                        <img src="<?= htmlspecialchars($item['image_path'], ENT_QUOTES, 'UTF-8') ?>" alt="" class="order-shoe-image">
+                                                                        <span><?= htmlspecialchars($item['shoe_name'], ENT_QUOTES, 'UTF-8') ?></span>
+                                                                    </div>
+                                                                </td>
+                                                                <td><?= htmlspecialchars((string) $item['size_label'], ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars((string) $item['color_name'], ENT_QUOTES, 'UTF-8') ?></td>
+                                                                <td><?= number_format((float) $item['price'], 2) ?></td>
+                                                                <td><?= (int) $item['quantity'] ?></td>
+                                                                <td><?= number_format((float) $item['price'] * (int) $item['quantity'], 2) ?></td>
+                                                            </tr>
+                                                        <?php endforeach; ?>
+                                                    </tbody>
+                                                    <tfoot>
+                                                        <tr>
+                                                            <td class="total-label"><strong>Order total</strong></td>
+                                                            <td></td>
+                                                            <td></td>
+                                                            <td class="total-quantity"><strong><?= (int) $order['total_quantity'] ?></strong></td>
+                                                            <td class="total-amount"><strong>RM<?= number_format((float) $order['total_amount'], 2) ?></strong></td>
+                                                        </tr>
+                                                    </tfoot>
+                                                </table>
+                                            </div>
+                                        </section>
+
+                                        <?php if ($order['is_pending'] && $cancelled_status_id !== null): ?>
+                                            <div class="order-actions customer-order-actions">
+                                                <form method="POST" data-confirm="<?= htmlspecialchars($confirmMessage, ENT_QUOTES, 'UTF-8') ?>">
+                                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
+                                                    <input type="hidden" name="action" value="cancel_order">
+                                                    <input type="hidden" name="order_id" value="<?= (int) $order['order_id'] ?>">
+                                                    <button type="submit" class="remove-btn">Cancel order</button>
+                                                </form>
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
+                                </details>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <p class="no-orders"><?= htmlspecialchars($section['empty_message'], ENT_QUOTES, 'UTF-8') ?></p>
+                        <?php endif; ?>
+                    </div>
+                </section>
+            <?php endforeach; ?>
+        </div>
+        <p id="orders-no-results" class="orders-no-results" hidden>No orders match your search.</p>
 
         <?php if ($active_popup_notice !== null): ?>
             <div id="order-notification-popup" class="order-popup-backdrop" role="dialog" aria-modal="true" aria-labelledby="popup-order-title">
@@ -438,5 +484,7 @@ $active_popup_notice = $unread_order_notifications[0] ?? null;
             </div>
         <?php endif; ?>
     </main>
+    <script src="site-confirm.js" defer></script>
+    <script src="staff/staff_orders.js" defer></script>
 </body>
 </html>

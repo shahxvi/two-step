@@ -183,7 +183,7 @@ $pastOrders = fetch_orders($conn, ['Completed', 'Cancelled'], 50); // raise the 
     <title>2 Step Sneakers: Staff Orders</title>
     <base href="/two-step/">
     <link rel="icon" type="image/png" href="images/logo.png">
-    <link rel="stylesheet" href="staff/staff_orders.css?v=2">
+    <link rel="stylesheet" href="staff/staff_orders.css?v=3">
     <link rel="stylesheet" href="site-nav.css">
 </head>
 

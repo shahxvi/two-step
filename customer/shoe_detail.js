@@ -16,9 +16,14 @@ if (shoeDetailForm) {
             String(variant.size_id) === sizeSelect.value &&
             String(variant.color_id) === colorSelect.value
         );
-        const selectedColorVariant = selectedVariant || variants.find(variant =>
-            String(variant.color_id) === colorSelect.value
-        );
+        const selectedColorVariant = selectedVariant ||
+            (colorSelect.value && variants.find(variant =>
+                String(variant.color_id) === colorSelect.value
+            )) ||
+            (sizeSelect.value && variants.find(variant =>
+                String(variant.size_id) === sizeSelect.value
+            )) ||
+            variants[0];
         if (selectedColorVariant) {
             shoeDetailImage.src = selectedColorVariant.image_path;
             shoeDetailImage.alt = `${shoeName} - ${selectedColorVariant.color_name}`;
@@ -28,6 +33,12 @@ if (shoeDetailForm) {
         addToCartButton.disabled = !selectedVariant ||
             Number(selectedVariant.quantity) < 1 ||
             Number(selectedVariant.status_id) !== 1;
+
+        if (!sizeSelect.value || !colorSelect.value) {
+            variantPrice.textContent = 'Choose a size and color to see the price.';
+            variantAvailability.textContent = '';
+            return;
+        }
 
         if (!selectedVariant) {
             variantPrice.textContent = 'This size and color combination is unavailable.';
@@ -41,4 +52,5 @@ if (shoeDetailForm) {
 
     sizeSelect.addEventListener('change', updateVariantSelection);
     colorSelect.addEventListener('change', updateVariantSelection);
+    updateVariantSelection();
 }

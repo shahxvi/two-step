@@ -59,7 +59,7 @@ while ($row = $shoe_result->fetch_assoc()) {
     <title>2 Step Sneakers: Staff Inventory</title>
     <base href="/two-step/">
     <link rel="icon" type="image/png" href="images/logo.png">
-    <link rel="stylesheet" href="staff/staff_inventory.css">
+    <link rel="stylesheet" href="staff/staff_inventory.css?v=2">
     <link rel="stylesheet" href="site-nav.css">
 </head>
 <body>

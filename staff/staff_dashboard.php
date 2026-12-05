@@ -78,7 +78,7 @@ $leastSeller = $leastSellerResult->fetch_assoc();
     <title>2 Step Sneakers: Staff Dashboard</title>
     <base href="/two-step/">
     <link rel="icon" type="image/png" href="images/logo.png">
-    <link rel="stylesheet" href="staff/staff_dashboard.css">
+    <link rel="stylesheet" href="staff/staff_dashboard.css?v=2">
     <link rel="stylesheet" href="site-nav.css">
 </head>
 <body>

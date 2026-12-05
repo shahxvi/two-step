@@ -160,7 +160,7 @@ $stmt_var->close();
         </div>
         <a class="shoe-detail-back" href="customer/browse.php">Back to Browse</a>
     </main>
-    <script src="customer/shoe_detail.js" defer></script>
+    <script src="customer/shoe_detail.js?v=2" defer></script>
     <style>
         .option-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
         .option-btn {
@@ -238,11 +238,18 @@ $stmt_var->close();
             color: String(v.color_id),
             qty:   parseInt(v.quantity, 10) || 0
         }));
+        const initialVariant = variants.find(variant => variant.qty > 0) || variants[0];
+        if (initialVariant) colorSelect.value = initialVariant.color;
 
         // null = this size/color combination does not exist
         function qtyFor(size, color) {
             const v = variants.find(x => x.size === size && x.color === color);
             return v ? v.qty : null;
+        }
+        function totalQtyForSize(size) {
+            return variants.reduce((total, variant) => (
+                variant.size === size ? total + variant.qty : total
+            ), 0);
         }
         function anyStock(key, id) {
             return variants.some(v => v[key] === id && v.qty > 0);
@@ -282,7 +289,7 @@ $stmt_var->close();
                 }
 
                 btn.addEventListener('click', () => {
-                    select.value = opt.value;
+                    select.value = select.value === opt.value ? '' : opt.value;
                     fire(select);
                     refresh();
                 });
@@ -296,7 +303,7 @@ $stmt_var->close();
             return wrap;
         }
 
-        const sizeWrap  = buildButtons(sizeSelect,  'UK ', 'Choose size (UK)', false);
+        const sizeWrap  = buildButtons(sizeSelect,  '',    'Choose size (UK)', false);
         const colorWrap = buildButtons(colorSelect, '',    'Choose color',     true);
 
         // Updates one button group. Returns true if it had to clear the selection.
@@ -307,8 +314,11 @@ $stmt_var->close();
             wrap.querySelectorAll('.option-btn').forEach(btn => {
                 const id = btn.dataset.value;
                 let q, text;
-                if (otherValue) {
-                    q = key === 'size' ? qtyFor(id, otherValue) : qtyFor(otherValue, id);
+                if (key === 'size') {
+                    q = otherValue ? qtyFor(id, otherValue) : totalQtyForSize(id);
+                    text = q === null ? 'Not available' : q > 0 ? q + ' left' : 'Sold out';
+                } else if (otherValue) {
+                    q = qtyFor(otherValue, id);
                     text = note(q);
                 } else {
                     q = anyStock(key, id) ? 1 : 0;
