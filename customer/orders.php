@@ -55,6 +55,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         header("Location: /two-step/customer/orders.php");
         exit();
+    } elseif ($action === 'ack_staff_approval') {
+        $ack_order_id = filter_var($_POST['order_id'] ?? null, FILTER_VALIDATE_INT);
+        if ($ack_order_id && $ack_order_id > 0) {
+            $stmt_ack = $conn->prepare(
+                "UPDATE `customer_order`
+                 SET staff_approved_notified = 1
+                 WHERE customer_order_id = ? AND user_id = ?"
+            );
+            if ($stmt_ack) {
+                $stmt_ack->bind_param("ii", $ack_order_id, $user_id);
+                $stmt_ack->execute();
+                $stmt_ack->close();
+            }
+        }
+        header("Location: /two-step/customer/orders.php");
+        exit();
     } elseif ($action === 'cancel_order') {
         $order_id = filter_var($_POST['order_id'] ?? null, FILTER_VALIDATE_INT);
 
@@ -143,7 +159,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $orders = [];
 $sql_orders = "SELECT co.customer_order_id, co.user_id, co.order_date_time, co.status_id,
-                      co.cancelled_by_staff, co.staff_cancel_notified,
+                      co.cancelled_by_staff, co.staff_cancel_notified, co.staff_approved_notified,
                       order_status.status AS status_label,
                       s.shoe_name, sv.image_path,
                       sv.shoe_price, sv.size_id, sv.color_id,
@@ -203,6 +219,7 @@ if ($stmt_orders) {
                 'is_cancelled'          => $is_cancelled,
                 'cancelled_by_staff'    => (int) ($row['cancelled_by_staff'] ?? 0),
                 'staff_cancel_notified' => (int) ($row['staff_cancel_notified'] ?? 1),
+                'staff_approved_notified' => (int) ($row['staff_approved_notified'] ?? 1),
                 'items'                 => []
             ];
         }
@@ -222,28 +239,33 @@ if ($stmt_orders) {
 
 $total_user_orders = count($orders);
 $order_number_offset = 0;
-$unread_staff_cancellations = [];
+$unread_order_notifications = [];
 
 foreach ($orders as $oid => &$order_entry) {
     $customer_order_num = $total_user_orders - $order_number_offset;
     $order_entry['customer_order_num'] = $customer_order_num;
     $order_number_offset++;
 
-    if (
-        $order_entry['cancelled_by_staff'] === 1
-        && $order_entry['staff_cancel_notified'] === 0
-    ) {
-        $unread_staff_cancellations[] = [
+    if ($order_entry['cancelled_by_staff'] === 1 && $order_entry['staff_cancel_notified'] === 0) {
+        $unread_order_notifications[] = [
             'order_id'           => (int) $order_entry['order_id'],
             'customer_order_num' => (int) $customer_order_num,
             'order_date'         => $order_entry['order_date'],
+            'type'               => 'cancelled',
+        ];
+    } elseif ($order_entry['is_completed'] && $order_entry['staff_approved_notified'] === 0) {
+        $unread_order_notifications[] = [
+            'order_id'           => (int) $order_entry['order_id'],
+            'customer_order_num' => (int) $customer_order_num,
+            'order_date'         => $order_entry['order_date'],
+            'type'               => 'approved',
         ];
     }
 }
 unset($order_entry);
 
-$unread_notif_count = count($unread_staff_cancellations);
-$active_popup_notice = $unread_staff_cancellations[0] ?? null;
+$unread_notif_count = count($unread_order_notifications);
+$active_popup_notice = $unread_order_notifications[0] ?? null;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -379,14 +401,23 @@ $active_popup_notice = $unread_staff_cancellations[0] ?? null;
         </section>
 
         <?php if ($active_popup_notice !== null): ?>
-            <div id="staff-cancel-popup" class="order-popup-backdrop" role="dialog" aria-modal="true" aria-labelledby="popup-cancel-title">
+            <div id="order-notification-popup" class="order-popup-backdrop" role="dialog" aria-modal="true" aria-labelledby="popup-order-title">
                 <div class="order-popup-card">
                     <p class="eyebrow">Order Notification</p>
-                    <h2 id="popup-cancel-title">Order #<?= (int) $active_popup_notice['customer_order_num'] ?> Cancelled by Staff</h2>
-                    <p>Your order has been cancelled by staff, and the item stock has been restored.</p>
+                    <h2 id="popup-order-title">
+                        Order #<?= (int) $active_popup_notice['customer_order_num'] ?>
+                        <?= $active_popup_notice['type'] === 'approved' ? 'Approved' : 'Cancelled by Staff' ?>
+                    </h2>
+                    <p>
+                        <?php if ($active_popup_notice['type'] === 'approved'): ?>
+                            Staff has approved your order.
+                        <?php else: ?>
+                            Your order has been cancelled by staff, and the item stock has been restored.
+                        <?php endif; ?>
+                    </p>
                     <form method="POST" class="order-popup-actions">
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
-                        <input type="hidden" name="action" value="ack_staff_cancel">
+                        <input type="hidden" name="action" value="<?= $active_popup_notice['type'] === 'approved' ? 'ack_staff_approval' : 'ack_staff_cancel' ?>">
                         <input type="hidden" name="order_id" value="<?= (int) $active_popup_notice['order_id'] ?>">
                         <button type="submit" class="save-button">Got it</button>
                     </form>

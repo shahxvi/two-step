@@ -13,8 +13,11 @@ if (isset($_SESSION['user_id'], $conn)) {
     $uid_nav = (int) $_SESSION['user_id'];
     $stmt_nav_notif = $conn->prepare(
         "SELECT COUNT(*) AS cnt
-         FROM `customer_order`
-         WHERE user_id = ? AND cancelled_by_staff = 1 AND staff_cancel_notified = 0"
+         FROM `customer_order` co
+         JOIN `status` order_status ON co.status_id = order_status.status_id
+         WHERE co.user_id = ?
+           AND ((co.cancelled_by_staff = 1 AND co.staff_cancel_notified = 0)
+                OR (order_status.status = 'Completed' AND co.staff_approved_notified = 0))"
     );
     if ($stmt_nav_notif) {
         $stmt_nav_notif->bind_param("i", $uid_nav);

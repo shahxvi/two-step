@@ -45,6 +45,7 @@ CREATE TABLE `customer_order` (
   `user_id` bigint(20) NOT NULL,
   `status_id` bigint(20) NOT NULL,
   `order_date_time` datetime NOT NULL,
+  `staff_approved_notified` tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`customer_order_id`),
   KEY `customer_order_status_id_foreign` (`status_id`),
   KEY `customer_order_user_id_foreign` (`user_id`)

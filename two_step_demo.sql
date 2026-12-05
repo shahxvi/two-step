@@ -111,7 +111,8 @@ CREATE TABLE `customer_order` (
   `status_id` bigint(20) NOT NULL,
   `order_date_time` datetime NOT NULL,
   `cancelled_by_staff` tinyint(1) NOT NULL DEFAULT 0,
-  `staff_cancel_notified` tinyint(1) NOT NULL DEFAULT 0
+  `staff_cancel_notified` tinyint(1) NOT NULL DEFAULT 0,
+  `staff_approved_notified` tinyint(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --

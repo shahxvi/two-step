@@ -14,7 +14,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($_POST['action'] === 'complete_order') {
         $stmt = $conn->prepare(
             "UPDATE customer_order
-             SET status_id = (SELECT status_id FROM status WHERE status = 'Completed')
+             SET status_id = (SELECT status_id FROM status WHERE status = 'Completed'),
+                 staff_approved_notified = 0
              WHERE customer_order_id = ?
                AND status_id = (SELECT status_id FROM status WHERE status = 'Pending')"
         );
