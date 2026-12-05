@@ -30,20 +30,19 @@ SET time_zone = "+00:00";
 CREATE TABLE `brand` (
   `brand_id` bigint(20) NOT NULL,
   `brand_name` varchar(255) NOT NULL,
-  `brand_country` bigint(20) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `brand`
 --
 
-INSERT INTO `brand` (`brand_id`, `brand_name`, `brand_country`) VALUES
-(1, 'Converse', 0),
-(2, 'Puma', 0),
-(3, 'Nike', 0),
-(4, 'Adidas', 0),
-(5, 'New Balance', 0),
-(6, 'Balenciaga', 0);
+INSERT INTO `brand` (`brand_id`, `brand_name`) VALUES
+(1, 'Converse'),
+(2, 'Puma'),
+(3, 'Nike'),
+(4, 'Adidas'),
+(5, 'New Balance'),
+(6, 'Balenciaga');
 
 -- --------------------------------------------------------
 

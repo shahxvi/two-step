@@ -44,10 +44,10 @@ unset($group);
         </div>
 
         <nav>
+            <a href="customer/account.php"><strong>My Account</strong></a> |
             <a href="admin/admin_dashboard.php"><strong>Dashboard</strong></a> |
             <a href="admin/account_management.php?type=staff"><strong>Staff</strong></a> |
             <a href="admin/account_management.php?type=customer"><strong>Customer</strong></a> |
-            <a href="admin/admin_account.php"><strong>My Account</strong></a> |
             <a href="/phpmyadmin/" target="_blank" rel="noopener"><strong>phpMyAdmin</strong></a> |
             <a href="auth/logout.php"><strong>Log Out</strong></a>
         </nav>

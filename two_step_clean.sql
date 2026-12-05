@@ -2,10 +2,10 @@
 -- Run against an empty database. Reference data and the bootstrap administrator
 -- are included; shoes, variants, carts, and orders are intentionally omitted.
 
--- CREATE DATABASE IF NOT EXISTS `two_step`
---   DEFAULT CHARACTER SET utf8mb4
---   COLLATE utf8mb4_general_ci;
--- USE `two_step`;
+CREATE DATABASE IF NOT EXISTS `two_step`
+  DEFAULT CHARACTER SET utf8mb4
+  COLLATE utf8mb4_general_ci;
+USE `two_step`;
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 SET time_zone = "+00:00";
@@ -13,7 +13,6 @@ SET time_zone = "+00:00";
 CREATE TABLE `brand` (
   `brand_id` bigint(20) NOT NULL AUTO_INCREMENT,
   `brand_name` varchar(255) NOT NULL,
-  `brand_country` bigint(20) NOT NULL,
   PRIMARY KEY (`brand_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -45,6 +44,8 @@ CREATE TABLE `customer_order` (
   `user_id` bigint(20) NOT NULL,
   `status_id` bigint(20) NOT NULL,
   `order_date_time` datetime NOT NULL,
+  `cancelled_by_staff` tinyint(1) NOT NULL DEFAULT 0,
+  `staff_cancel_notified` tinyint(1) NOT NULL DEFAULT 0,
   `staff_approved_notified` tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`customer_order_id`),
   KEY `customer_order_status_id_foreign` (`status_id`),

@@ -3,6 +3,9 @@ session_start();
 require_once __DIR__ . '/../config/authorization.php';
 require_role(2);
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/order_notifications.php';
+
+$has_cancel_notification_columns = order_has_cancel_notification_columns($conn);
 
 function e($text) {
     return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
@@ -69,11 +72,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $stmtRestore->close();
 
+            $cancelNotificationAssignments = $has_cancel_notification_columns
+                ? ",
+                     cancelled_by_staff = 1,
+                     staff_cancel_notified = 0"
+                : "";
             $stmtCancel = $conn->prepare(
                 "UPDATE customer_order
-                 SET status_id = (SELECT status_id FROM status WHERE status = 'Cancelled'),
-                     cancelled_by_staff = 1,
-                     staff_cancel_notified = 0
+                 SET status_id = (SELECT status_id FROM status WHERE status = 'Cancelled')
+                     $cancelNotificationAssignments
                  WHERE customer_order_id = ?
                    AND status_id = (SELECT status_id FROM status WHERE status = 'Pending')"
             );
@@ -187,6 +194,7 @@ $pastOrders = fetch_orders($conn, ['Completed', 'Cancelled'], 50); // raise the 
         </div>
 
         <nav>
+            <a href="customer/account.php"><strong>My Account</strong></a> |
             <a href="staff/staff_dashboard.php"><strong>Dashboard</strong></a> |
             <a href="staff/staff_orders.php"><strong>Orders</strong></a> |
             <a href="staff/staff_inventory.php"><strong>Inventory</strong></a> |

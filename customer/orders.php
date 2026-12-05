@@ -5,6 +5,7 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/../config/authorization.php';
 require_role(3);
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/order_notifications.php';
 
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -16,6 +17,13 @@ $message = "";
 $error_message = "";
 $order_status_labels = [];
 $order_status_ids = [];
+$has_cancel_notification_columns = order_has_cancel_notification_columns($conn);
+$cancelled_by_staff_column = $has_cancel_notification_columns
+    ? 'co.cancelled_by_staff'
+    : '0 AS cancelled_by_staff';
+$staff_cancel_notified_column = $has_cancel_notification_columns
+    ? 'co.staff_cancel_notified'
+    : '1 AS staff_cancel_notified';
 
 $status_result = $conn->query("SELECT status_id, status FROM `status`");
 if (!$status_result) {
@@ -40,21 +48,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!is_string($posted_token) || !hash_equals($csrf_token, $posted_token)) {
         $error_message = "Invalid request token.";
     } elseif ($action === 'ack_staff_cancel') {
-        $ack_order_id = filter_var($_POST['order_id'] ?? null, FILTER_VALIDATE_INT);
-        if ($ack_order_id && $ack_order_id > 0) {
-            $stmt_ack = $conn->prepare(
-                "UPDATE `customer_order`
-                 SET staff_cancel_notified = 1
-                 WHERE customer_order_id = ? AND user_id = ?"
-            );
-            if ($stmt_ack) {
-                $stmt_ack->bind_param("ii", $ack_order_id, $user_id);
-                $stmt_ack->execute();
-                $stmt_ack->close();
+        if (!$has_cancel_notification_columns) {
+            $error_message = "Cancellation notifications are unavailable for this database.";
+        } else {
+            $ack_order_id = filter_var($_POST['order_id'] ?? null, FILTER_VALIDATE_INT);
+            if ($ack_order_id && $ack_order_id > 0) {
+                $stmt_ack = $conn->prepare(
+                    "UPDATE `customer_order`
+                     SET staff_cancel_notified = 1
+                     WHERE customer_order_id = ? AND user_id = ?"
+                );
+                if ($stmt_ack) {
+                    $stmt_ack->bind_param("ii", $ack_order_id, $user_id);
+                    $stmt_ack->execute();
+                    $stmt_ack->close();
+                }
             }
+            header("Location: /two-step/customer/orders.php");
+            exit();
         }
-        header("Location: /two-step/customer/orders.php");
-        exit();
     } elseif ($action === 'ack_staff_approval') {
         $ack_order_id = filter_var($_POST['order_id'] ?? null, FILTER_VALIDATE_INT);
         if ($ack_order_id && $ack_order_id > 0) {
@@ -159,7 +171,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $orders = [];
 $sql_orders = "SELECT co.customer_order_id, co.user_id, co.order_date_time, co.status_id,
-                      co.cancelled_by_staff, co.staff_cancel_notified, co.staff_approved_notified,
+                      $cancelled_by_staff_column, $staff_cancel_notified_column,
+                      co.staff_approved_notified,
                       order_status.status AS status_label,
                       s.shoe_name, sv.image_path,
                       sv.shoe_price, sv.size_id, sv.color_id,

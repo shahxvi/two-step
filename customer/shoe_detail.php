@@ -6,25 +6,12 @@ if (!isset($_SESSION['cart_csrf_token'])) {
     $_SESSION['cart_csrf_token'] = bin2hex(random_bytes(32));
 }
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/order_notifications.php';
 
 $unread_order_notifs = 0;
 if (isset($_SESSION['user_id'])) {
     $user_id = (int)$_SESSION['user_id'];
-    $stmt_nav_notif = $conn->prepare(
-        "SELECT COUNT(*) AS cnt
-         FROM `customer_order` co
-         JOIN `status` order_status ON co.status_id = order_status.status_id
-         WHERE co.user_id = ?
-           AND ((co.cancelled_by_staff = 1 AND co.staff_cancel_notified = 0)
-                OR (order_status.status = 'Completed' AND co.staff_approved_notified = 0))"
-    );
-    if ($stmt_nav_notif) {
-        $stmt_nav_notif->bind_param("i", $user_id);
-        $stmt_nav_notif->execute();
-        $nav_row = $stmt_nav_notif->get_result()->fetch_assoc();
-        $unread_order_notifs = (int)($nav_row['cnt'] ?? 0);
-        $stmt_nav_notif->close();
-    }
+    $unread_order_notifs = get_unread_order_notification_count($conn, $user_id);
 }
 
 $shoe_id = isset($_GET['id']) ? (int) $_GET['id'] : 0;

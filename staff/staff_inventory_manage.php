@@ -216,6 +216,7 @@ $statuses = array_values(array_filter(
             <img src="images/logo.png" alt="2 Step Sneakers" class="logo">
         </div>
         <nav>
+            <a href="customer/account.php"><strong>My Account</strong></a> |
             <a href="staff/staff_dashboard.php"><strong>Dashboard</strong></a> |
             <a href="staff/staff_orders.php"><strong>Orders</strong></a> |
             <a href="staff/staff_inventory.php"><strong>Inventory</strong></a> |

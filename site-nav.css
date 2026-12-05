@@ -1,3 +1,12 @@
+html,
+body,
+input,
+button,
+select,
+textarea {
+    font-family: 'Lucida Sans';
+}
+
 header {
     background-color: white;
     display: flex;

@@ -3,7 +3,7 @@ body {
     background-size: cover;
     background-attachment: fixed;
     margin: 0;
-    font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
+    font-family: 'Lucida Sans';
     color: #333;
 }
 
@@ -217,7 +217,7 @@ body {
     align-items: center;
     gap: 80x;
     margin-top: 20px;
-    font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
+    font-family: 'Lucida Sans';
     margin-top: 20px;
     text-align: right;
     font-size: 18px;

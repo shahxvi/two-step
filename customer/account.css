@@ -1,7 +1,7 @@
 body {
     color: #333;
     background: #807166;
-    font-family: 'Lucida Sans', 'Lucida Sans Regular', 'Lucida Grande', 'Lucida Sans Unicode', Geneva, Verdana, sans-serif;
+    font-family: 'Lucida Sans';
 }
 
 input,
@@ -19,6 +19,16 @@ a {
     grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
     align-items: start;
     gap: 24px;
+}
+
+.account-page.single-column {
+    display: flex;
+    justify-content: center;
+}
+
+.account-page.single-column .account-details {
+    width: 100%;
+    max-width: 540px;
 }
 
 .account-card {
@@ -96,6 +106,7 @@ a {
 }
 
 .account-card input[type="text"],
+.account-card input[type="password"],
 .account-card textarea {
     width: 100%;
     box-sizing: border-box;
@@ -120,6 +131,7 @@ a {
 }
 
 .account-card input[type="text"]:focus,
+.account-card input[type="password"]:focus,
 .account-card textarea:focus {
     border-color: #807166;
     box-shadow: 0 0 0 3px rgba(128, 113, 102, 0.14);
@@ -143,6 +155,12 @@ a {
     text-decoration: none;
     cursor: pointer;
     transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.password-help {
+    margin: -4px 0 16px;
+    color: #6e665f;
+    font-size: 13px;
 }
 
 .save-button {
@@ -433,12 +451,4 @@ details[open] .chevron {
 .order-popup-actions {
             display: flex;
             justify-content: flex-end;
-        }
-        .account-page.single-column {
-            display: flex;
-            justify-content: center;
-        }
-        .account-page.single-column .account-details {
-            width: 100%;
-            max-width: 540px;
         }
