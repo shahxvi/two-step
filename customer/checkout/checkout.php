@@ -316,8 +316,8 @@ function checkout_e($value): string
     <link rel="stylesheet" href="site-nav.css">
 </head>
 <body>
-    <header>
     <?php if (!$isReceipt): ?>
+    <header>
         <div class="logo-container">
             <a href="customer/browse.php"><img src="images/logo.png" alt="2 Step Sneakers" class="logo"></a>
         </div>
