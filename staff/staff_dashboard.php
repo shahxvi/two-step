@@ -69,6 +69,16 @@ if (!$leastSellerResult) {
 }
 $leastSeller = $leastSellerResult->fetch_assoc();
 
+$popularSearchesResult = $conn->query(
+    'SELECT `search` AS search_term, COUNT(*) AS search_count
+     FROM `search`
+     GROUP BY `search`
+     ORDER BY search_count DESC, search_term ASC'
+);
+if (!$popularSearchesResult) {
+    die('Could not load search analytics: ' . e($conn->error));
+}
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -99,6 +109,41 @@ $leastSeller = $leastSellerResult->fetch_assoc();
     <main>
         <section class="welcome-panel">
             <h1>Hello, <?= e($staffName) ?>!</h1>
+        </section>
+
+        <section class="search-analytics-card" aria-labelledby="search-analytics-title">
+            <div class="top-seller-heading">
+                <div>
+                    <p class="eyebrow">Customer activity</p>
+                    <h2 id="search-analytics-title">Popular Searches</h2>
+                </div>
+                <span class="sales-caption">Ranked by search count</span>
+            </div>
+
+            <div class="search-table-wrapper">
+                <table class="search-analytics-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Search term</th>
+                            <th scope="col">Times searched</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if ($popularSearchesResult->num_rows > 0): ?>
+                            <?php while ($popularSearch = $popularSearchesResult->fetch_assoc()): ?>
+                                <tr>
+                                    <td><?= e($popularSearch['search_term']) ?></td>
+                                    <td><?= number_format((int) $popularSearch['search_count']) ?></td>
+                                </tr>
+                            <?php endwhile; ?>
+                        <?php else: ?>
+                            <tr>
+                                <td colspan="2" class="no-searches">No customer searches have been recorded yet.</td>
+                            </tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
         </section>
 
         <section class="top-seller-card" aria-labelledby="top-seller-title">

@@ -7,6 +7,48 @@ require_role(3);
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/../config/order_notifications.php';
 
+if (!isset($_SESSION['search_csrf_token'])) {
+    $_SESSION['search_csrf_token'] = bin2hex(random_bytes(32));
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    header('Content-Type: application/json; charset=utf-8');
+
+    $submittedToken = $_POST['csrf_token'] ?? '';
+    if (
+        !is_string($submittedToken) ||
+        !hash_equals($_SESSION['search_csrf_token'], $submittedToken)
+    ) {
+        http_response_code(403);
+        echo json_encode(['error' => 'Your session expired. Refresh the page and try again.']);
+        exit;
+    }
+
+    $searchTerm = $_POST['search'] ?? '';
+    if (!is_string($searchTerm) || trim($searchTerm) === '') {
+        http_response_code(400);
+        echo json_encode(['error' => 'Enter a search term before searching.']);
+        exit;
+    }
+
+    $searchTerm = trim($searchTerm);
+    try {
+        $searchStmt = $conn->prepare('INSERT INTO `search` (user_id, `search`) VALUES (?, ?)');
+        $userId = (int) $_SESSION['user_id'];
+        $searchStmt->bind_param('is', $userId, $searchTerm);
+        $searchStmt->execute();
+        $searchStmt->close();
+    } catch (mysqli_sql_exception $exception) {
+        error_log('Unable to record customer search: ' . $exception->getMessage());
+        http_response_code(500);
+        echo json_encode(['error' => 'Unable to record your search. Please try again.']);
+        exit;
+    }
+
+    echo json_encode(['success' => true]);
+    exit;
+}
+
 $unread_order_notifs = 0;
 if (isset($_SESSION['user_id'])) {
     $uid_nav = (int) $_SESSION['user_id'];
@@ -92,20 +134,23 @@ while ($variant = $variantsResult->fetch_assoc()) {
         </nav>
     </header>
     <main>
-        <div class="browse-search">
+        <form id="browse-search-form" class="browse-search">
             <label class="visually-hidden" for="shoe-search">Search by brand, model, color, or size</label>
             <input
                 id="shoe-search"
+                name="search"
                 class="browse-search-input"
                 type="search"
                 placeholder="Search brand, model, color, or size..."
                 aria-controls="shoe-grid"
             >
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['search_csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+            <button class="browse-search-button" type="submit">Search</button>
             <p id="browse-search-status" class="browse-search-status" role="status" aria-live="polite"></p>
-        </div>
+        </form>
 
         <p id="browse-no-results" class="browse-no-results" role="status" hidden>No shoes match your search.</p>
-        <div class="shoe-grid">
+        <div id="shoe-grid" class="shoe-grid">
             <!-- Loop through the shoes from db and display them into grid cards -->
             <?php foreach ($shoes as $shoe): ?>
                 <div
@@ -134,6 +179,6 @@ while ($variant = $variantsResult->fetch_assoc()) {
             <?php endforeach; ?>
         </div>
     </main>
-    <script src="customer/browse.js" defer></script>
+    <script src="customer/browse.js?v=2" defer></script>
 </body>
 </html>

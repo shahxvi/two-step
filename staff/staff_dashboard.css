@@ -45,6 +45,49 @@ main {
     box-shadow: 0 8px 26px rgba(48, 39, 31, 0.12);
 }
 
+.search-analytics-card {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding: clamp(20px, 4vw, 32px);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 8px 26px rgba(48, 39, 31, 0.12);
+}
+
+.search-table-wrapper {
+    overflow-x: auto;
+}
+
+.search-analytics-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: #302923;
+    text-align: left;
+}
+
+.search-analytics-table th,
+.search-analytics-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #ded9d2;
+}
+
+.search-analytics-table th:last-child,
+.search-analytics-table td:last-child {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.search-analytics-table thead {
+    background: #f5f2ef;
+}
+
+.no-searches {
+    color: #665c54;
+    text-align: center;
+}
+
 .welcome-panel {
     padding: 8px 4px 0;
 }

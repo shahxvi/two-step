@@ -132,6 +132,15 @@ CREATE TABLE `user` (
   KEY `user_role_id_foreign` (`role_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+CREATE TABLE `search` (
+  `search_id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `user_id` bigint(20) NOT NULL,
+  `search` text NOT NULL,
+  PRIMARY KEY (`search_id`),
+  KEY `search_user_id_foreign` (`user_id`),
+  CONSTRAINT `search_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 INSERT INTO `user` (`user_id`, `username`, `password`, `fullname`, `nric`, `address`, `phone`, `join_date`, `leave_date`, `role_id`) VALUES
 (1, 'admin', '$2y$12$vZ4G6Wh9xxzBCwchZDg03uYMCoYJHPoRpY0.BMkSl6.aHwrpKwO8C', NULL, NULL, NULL, NULL, '2026-01-01 00:00:00', NULL, 1);
 
