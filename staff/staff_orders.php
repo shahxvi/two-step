@@ -26,14 +26,67 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($_POST['action'] === 'cancel_order') {
-        $stmt = $conn->prepare(
-            "UPDATE customer_order
-             SET status_id = (SELECT status_id FROM status WHERE status = 'Cancelled')
-             WHERE customer_order_id = ?
-               AND status_id = (SELECT status_id FROM status WHERE status = 'Pending')"
-        );
-        $stmt->bind_param("i", $orderId);
-        $stmt->execute();
+        $conn->begin_transaction();
+        try {
+            $stmtCheck = $conn->prepare(
+                "SELECT co.customer_order_id
+                 FROM customer_order co
+                 JOIN status s ON co.status_id = s.status_id
+                 WHERE co.customer_order_id = ? AND s.status = 'Pending'
+                 FOR UPDATE"
+            );
+            $stmtCheck->bind_param("i", $orderId);
+            $stmtCheck->execute();
+            $pendingOrder = $stmtCheck->get_result()->fetch_assoc();
+            $stmtCheck->close();
+
+            if (!$pendingOrder) {
+                throw new RuntimeException("Order is not pending.");
+            }
+
+            $stmtItems = $conn->prepare(
+                "SELECT shoe_variant_id, quantity
+                 FROM order_details
+                 WHERE customer_order_id = ?"
+            );
+            $stmtItems->bind_param("i", $orderId);
+            $stmtItems->execute();
+            $itemsToRestore = $stmtItems->get_result()->fetch_all(MYSQLI_ASSOC);
+            $stmtItems->close();
+
+            $stmtRestore = $conn->prepare(
+                "UPDATE shoe_variant
+                 SET quantity = quantity + ?,
+                     status_id = CASE WHEN status_id = 2 THEN 1 ELSE status_id END
+                 WHERE shoe_variant_id = ?"
+            );
+            foreach ($itemsToRestore as $item) {
+                $qty = (int)$item['quantity'];
+                $vid = (int)$item['shoe_variant_id'];
+                $stmtRestore->bind_param("ii", $qty, $vid);
+                $stmtRestore->execute();
+            }
+            $stmtRestore->close();
+
+            $stmtCancel = $conn->prepare(
+                "UPDATE customer_order
+                 SET status_id = (SELECT status_id FROM status WHERE status = 'Cancelled'),
+                     cancelled_by_staff = 1,
+                     staff_cancel_notified = 0
+                 WHERE customer_order_id = ?
+                   AND status_id = (SELECT status_id FROM status WHERE status = 'Pending')"
+            );
+            $stmtCancel->bind_param("i", $orderId);
+            $stmtCancel->execute();
+            if ($stmtCancel->affected_rows !== 1) {
+                throw new RuntimeException("Failed to cancel order.");
+            }
+            $stmtCancel->close();
+
+            $conn->commit();
+        } catch (Throwable $e) {
+            $conn->rollback();
+        }
 
         header("Location: /two-step/staff/staff_orders.php");
         exit;
@@ -100,13 +153,13 @@ function fetch_order_items($conn, $oid) {
     $orderQuantity = 0;
     while ($item = $items->fetch_assoc()) {
         $item['line_total'] = (float)$item['shoe_price'] * (int)$item['quantity'];
-    
+
         $orderTotal += $item['line_total'];
         $orderQuantity += (int)$item['quantity'];
-    
+
         $orderItems[] = $item;
     }
-    
+
     return [$orderItems, $orderTotal, $orderQuantity];
 }
 
@@ -141,7 +194,6 @@ $pastOrders = fetch_orders($conn, ['Completed', 'Cancelled'], 50); // raise the 
     </header>
 
     <main>
-        <!-- ================= PENDING ORDERS ================= -->
         <div class="panel orders-panel">
             <div class="orders-heading">
                 <h2>Orders</h2>
@@ -235,7 +287,7 @@ $pastOrders = fetch_orders($conn, ['Completed', 'Cancelled'], 50); // raise the 
                                                                 </span>
                                                             </div>
                                                         </td>
-                                                        <td>UK <?= e($item['size_uk'] ?? 'N/A') ?> &middot; <?= e($item['color_name'] ?? 'N/A') ?></td>
+                                                        <td>UK <?= e($item['size_uk'] ?? 'N/A') ?> · <?= e($item['color_name'] ?? 'N/A') ?></td>
                                                         <td><?= number_format((float)$item['shoe_price'], 2) ?></td>
                                                         <td><?= (int)$item['quantity'] ?></td>
                                                         <td><?= number_format($item['line_total'], 2) ?></td>
@@ -285,7 +337,7 @@ $pastOrders = fetch_orders($conn, ['Completed', 'Cancelled'], 50); // raise the 
             <p id="orders-no-results" class="orders-no-results" hidden>No orders match your search.</p>
         </div>
 
-        <!-- ================= PAST (COMPLETED) ORDERS ================= -->
+
         <div class="panel orders-panel" style="margin-top: 20px;">
             <div class="orders-heading">
                 <h2>Past Orders</h2>
@@ -365,7 +417,7 @@ $pastOrders = fetch_orders($conn, ['Completed', 'Cancelled'], 50); // raise the 
                                                                     </span>
                                                                 </div>
                                                             </td>
-                                                            <td>UK <?= e($item['size_uk'] ?? 'N/A') ?> &middot; <?= e($item['color_name'] ?? 'N/A') ?></td>
+                                                            <td>UK <?= e($item['size_uk'] ?? 'N/A') ?> · <?= e($item['color_name'] ?? 'N/A') ?></td>
                                                             <td><?= number_format((float)$item['shoe_price'], 2) ?></td>
                                                             <td><?= (int)$item['quantity'] ?></td>
                                                             <td><?= number_format($item['line_total'], 2) ?></td>

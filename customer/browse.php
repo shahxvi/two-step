@@ -1,5 +1,27 @@
 <?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+require_once __DIR__ . '/../config/authorization.php';
+require_role(3);
 require_once __DIR__ . '/../config/db.php';
+
+$unread_order_notifs = 0;
+if (isset($_SESSION['user_id'])) {
+    $uid_nav = (int) $_SESSION['user_id'];
+    $stmt_nav_notif = $conn->prepare(
+        "SELECT COUNT(*) AS cnt
+         FROM `customer_order`
+         WHERE user_id = ? AND cancelled_by_staff = 1 AND staff_cancel_notified = 0"
+    );
+    if ($stmt_nav_notif) {
+        $stmt_nav_notif->bind_param("i", $uid_nav);
+        $stmt_nav_notif->execute();
+        $nav_row = $stmt_nav_notif->get_result()->fetch_assoc();
+        $unread_order_notifs = (int) ($nav_row['cnt'] ?? 0);
+        $stmt_nav_notif->close();
+    }
+}
 
 $sql = "
     SELECT s.shoe_id, s.shoe_name, s.description, MIN(sv.shoe_price) AS starting_price,
@@ -59,6 +81,7 @@ while ($variant = $variantsResult->fetch_assoc()) {
     <link rel="icon" type="image/png" href="images/logo.png">
     <link rel="stylesheet" href="customer/browse.css">
     <link rel="stylesheet" href="site-nav.css">
+    <link rel="stylesheet" href="customer/orders_notif.css">
 </head>
 <body>
     <header>
@@ -67,6 +90,12 @@ while ($variant = $variantsResult->fetch_assoc()) {
         </div>
         <nav>
             <a href="customer/account.php"><strong>My Account</strong></a> |
+            <a href="customer/orders.php" class="nav-orders-link">
+                <strong>Orders</strong>
+                <?php if ($unread_order_notifs > 0): ?>
+                    <span class="nav-notif-badge" aria-label="<?= $unread_order_notifs ?> unread notifications"><?= $unread_order_notifs ?></span>
+                <?php endif; ?>
+            </a> |
             <a href="customer/browse.php"><strong>Browse</strong></a> |
             <a href="customer/cart/cart.php"><strong>Cart</strong></a> |
             <a href="auth/logout.php"><strong>Logout</strong></a>

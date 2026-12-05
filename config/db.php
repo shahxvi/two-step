@@ -3,7 +3,7 @@
 $servername = "localhost";
 $username = "root";
 $password = "";
-$dbname = "two_step";
+$dbname = "two-step";
 
 // Create connection
 $conn = mysqli_connect($servername, $username, $password, $dbname);
